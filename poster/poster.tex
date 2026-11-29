@@ -1,13 +1,15 @@
 % A0 portrait poster. Compile with LuaLaTeX, twice:
 %   lualatex poster.tex && lualatex poster.tex
 \documentclass{article}
-\usepackage[paperwidth=841mm,paperheight=1189mm,margin=9cm,top=8cm,bottom=8cm]{geometry}
+\usepackage[paperwidth=841mm,paperheight=1189mm,margin=10cm,top=7.5cm,bottom=7cm]{geometry}
 \usepackage{fontspec}
 \usepackage{xcolor,graphicx,tikz,enumitem}
 \usepackage[most]{tcolorbox}
+\usetikzlibrary{arrows.meta,positioning,calc}
 \usepackage{tikzflora}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
+\hyphenpenalty=10000 \exhyphenpenalty=10000
 
 % ---- Fonts: Recoleta for display, Seravek for text ----
 \setmainfont{Seravek}[BoldFont={Seravek Medium}]
@@ -17,7 +19,7 @@
 % ---- Colours ----
 \definecolor{bblue}{HTML}{003DA5}
 \definecolor{bink}{HTML}{1F2937}
-\definecolor{bslate}{HTML}{5B6472}
+\definecolor{bslate}{HTML}{4A5260}
 \definecolor{bpaper}{HTML}{FBF8F3}
 \definecolor{bline}{HTML}{D9DEE8}
 \definecolor{bfig}{HTML}{EEF2F8}
@@ -28,11 +30,11 @@
 % colourways: spring, summer, autumn, winter, ember, plum, rose, original
 \florasetup{layout=surround, colourway=winter, seed=20, density=1, visitors=1, gilt=vector}
 
-\newcommand{\bodysize}{\fontsize{31}{43}\selectfont}
+\newcommand{\bodysize}{\fontsize{33}{45}\selectfont}
 
 % ---- Panel: title in Recoleta on a soft card ----
 \newtcolorbox{panel}[2][]{enhanced, colback=bpaper, colframe=bline, boxrule=1.5pt, arc=10mm,
-  left=16mm, right=16mm, top=14mm, bottom=16mm, fontupper=\bodysize,
+  left=18mm, right=18mm, top=12mm, bottom=12mm, fontupper=\bodysize\raggedright,
   before upper={{\display\fontsize{50}{56}\selectfont\color{bblue}#2\par}\vspace{9mm}}, #1}
 
 % ---- Figure placeholder: \placeholder{height}{label} ----
@@ -41,16 +43,24 @@
   font=\fontsize{28}{36}\selectfont]{#2};}
 
 % ---- Takeaway line: big numeral, then text ----
-\newcommand{\takeaway}[2]{\par\noindent\hangindent=24mm\hangafter=1%
-  \makebox[24mm][l]{\display\fontsize{46}{46}\selectfont\color{bblue}#1}#2\par\vspace{8mm}}
+\newcommand{\takeaway}[2]{\par\noindent\hangindent=20mm\hangafter=1%
+  \makebox[20mm][l]{\display\fontsize{40}{40}\selectfont\color{bblue}#1}#2\par\vspace{5mm}}
 
-\newcommand{\rowgap}{\vspace{11mm}}
+\newcommand{\rowgap}{\vspace{9mm}}
 
+% Big stat: \bigstat{number}{label}
+\newcommand{\bigstat}[2]{{\display\color{bblue}\fontsize{120}{120}\selectfont #1\par}\vspace{3mm}{\color{bslate}\fontsize{28}{34}\selectfont #2\par}}
+% Pipeline diagram styles
+\tikzset{pbox/.style={draw=bline, fill=bpaper, line width=1.5pt, rounded corners=6mm, align=center,
+    inner sep=7mm, font=\fontsize{27}{33}\selectfont, text width=#1}, pbox/.default=15cm,
+  pmodel/.style={pbox=#1, fill=bblue, draw=bblue, text=white, font=\bfseries\fontsize{31}{37}\selectfont},
+  pmodel/.default=15cm,
+  parr/.style={-{Stealth[length=7mm,width=6mm]}, line width=3pt, draw=bblue!60}}
 \begin{document}
 
 % =================== HEADER ===================
 \begin{minipage}[c]{0.78\linewidth}
-  {\display\color{bblue}\fontsize{118}{128}\selectfont What a Camera's Path\\Knows About Activity\par}
+  {\display\color{bblue}\fontsize{108}{116}\selectfont What a Camera's Path\\Knows About Activity\par}
   \vspace{14mm}
   {\fontsize{42}{52}\selectfont Juan Ignacio Arguello \quad\textcolor{bline}{|}\quad Valerio Costa \quad\textcolor{bline}{|}\quad Facundo Lucero\par}
   \vspace{5mm}
@@ -61,67 +71,78 @@
   \vspace{12mm}
   \includegraphics[width=0.72\linewidth]{repo-qr.png}\par
   \vspace{3mm}
-  {\color{bslate}\fontsize{24}{28}\selectfont Code on GitHub\par}
+  {\color{bslate}\fontsize{26}{30}\selectfont Code on GitHub\par}
 \end{minipage}
 
-\vspace{16mm}
-% Hook line
+\vspace{12mm}
 \begin{tcolorbox}[enhanced, colback=bblue, colframe=bblue, arc=10mm, boxrule=0pt,
-  left=20mm, right=20mm, top=14mm, bottom=14mm, halign=center]
-  {\displaylight\spaceskip=0.26em plus 0.1em\color{white}\fontsize{62}{72}\selectfont Can a camera's motion alone tell what someone is doing?\par}
+  left=20mm, right=20mm, top=10mm, bottom=10mm, halign=center]
+  {\display\spaceskip=0.34em plus 0.1em minus 0em\color{white}\fontsize{64}{76}\selectfont Can a camera's motion alone tell what someone is doing?\par}
 \end{tcolorbox}
 \rowgap
 
-% =================== ROW 1 ===================
-\begin{tcbraster}[raster columns=2, raster equal height, raster column skip=11mm]
-\begin{panel}{The problem}
-  [Two or three short lines: egocentric video, why poses only, what CamFormer does.]
-  \par\vspace{8mm}\placeholder{14.5cm}{Camera trajectory of one clip}
+% =================== ROW 1: the idea ===================
+\begin{panel}{No pixels, just the path}
+  A head-mounted camera logs where it is and which way it points, 20 times a second. CamFormer reads only that path, never the video, and matches it to a sentence describing the action. Below: 30 seconds of three recordings, seen from above (open dot = start, filled dot = end).
+  \par\vspace{8mm}
+  {\centering\includegraphics[height=13.5cm]{figures/trajectories.pdf}\par}
 \end{panel}
-\begin{panel}{Method}
-  \placeholder{14.5cm}{Pipeline figure\\camera poses $\rightarrow$ CamFormer $\leftrightarrow$ text encoder}
-  \par\vspace{8mm}[One line on the contrastive loss.]
-\end{panel}
-\end{tcbraster}
 \rowgap
 
-% =================== ROW 2 ===================
-\begin{panel}{Reproducing the paper}
-  \placeholder{6.5cm}{Table: paper vs ours (44.81 overall, 33.61 procedural)}
+% =================== ROW 2: method + reproduction ===================
+\begin{tcbraster}[raster columns=2, raster equal height, raster column skip=11mm, raster force size=false]
+\begin{panel}[add to width=6cm]{How CamFormer works}
+  \centering
+  \begin{tikzpicture}[node distance=7mm and 10mm]
+    \node[pbox=13.5cm] (traj) {camera path\\{\color{bslate}\fontsize{25}{30}\selectfont position + orientation}};
+    \node[pbox=13.5cm, right=of traj] (cap) {``the wearer grabs\\a bowl''};
+    \node[pmodel=13.5cm, below=of traj] (cf) {CamFormer\\{\mdseries\fontsize{25}{30}\selectfont 4 Transformer layers}};
+    \node[pmodel=13.5cm, below=of cap, fill=white, draw=bblue, text=bblue] (clip) {CLIP text encoder\\{\mdseries\fontsize{25}{30}\selectfont frozen}};
+    \draw[parr] (traj) -- (cf); \draw[parr] (cap) -- (clip);
+    \node[pbox=24cm, below=12mm of $(cf.south)!0.5!(clip.south)$, fill=bfig, draw=bblue!35] (match)
+      {matching pairs pulled together,\\mismatched ones pushed apart};
+    \draw[parr] (cf.south) -- (cf.south |- match.north); \draw[parr] (clip.south) -- (clip.south |- match.north);
+  \end{tikzpicture}
 \end{panel}
+\begin{panel}[add to width=-6cm, valign=center]{We reproduced it}
+  \centering
+  {\display\color{bblue}\fontsize{150}{150}\selectfont 44.8\%\par}\vspace{6mm}
+  {\fontsize{36}{46}\selectfont picking the right sentence\\out of five\par}\vspace{10mm}
+  \tcbox[colback=bblue, colframe=bblue, arc=8mm, boxrule=0pt, left=8mm, right=8mm, top=3mm, bottom=3mm, on line]
+    {\color{white}\fontsize{28}{34}\selectfont same as the paper \,·\, chance is 20\%}
+\end{panel}
+\end{tcbraster}
 \rowgap
 
 % =================== ROW 3: three extensions ===================
 \begin{tcbraster}[raster columns=3, raster equal height, raster column skip=11mm]
-\begin{panel}{Hard negatives}
-  \placeholder{10cm}{Bar chart}\par\vspace{8mm}
-  [One-line takeaway.]
+\begin{panel}{Tougher decoys}
+  Wrong answers taken from the same video.
+  \par\vspace{6mm}{\centering\includegraphics[width=\linewidth]{figures/hard_negatives.pdf}\par}\vspace{6mm}
+  \textbf{+3.5 points} on procedural tasks, in all three seeds.
 \end{panel}
-\begin{panel}{One ego+exo model}
-  \placeholder{10cm}{Bar chart}\par\vspace{8mm}
-  [One-line takeaway.]
+\begin{panel}{One shared model}
+  {\color{bslate}Grey: specialist models. Blue: one shared model.}
+  \par\vspace{6mm}{\centering\includegraphics[width=\linewidth]{figures/ego_exo.pdf}\par}\vspace{6mm}
+  \textbf{First-person: no loss.} Third-person: slightly lower, within noise.
 \end{panel}
-\begin{panel}{Eye gaze}
-  \placeholder{10cm}{Bar chart}\par\vspace{8mm}
-  [One-line takeaway.]
+\begin{panel}{Adding eye gaze}
+  Where the wearer looks, as a second input.
+  \par\vspace{6mm}{\centering\includegraphics[width=\linewidth]{figures/gaze.pdf}\par}\vspace{6mm}
+  \textbf{No confirmed gain} (one seed so far).
 \end{panel}
 \end{tcbraster}
 \rowgap
 
-% =================== ROW 4 ===================
-\begin{tcbraster}[raster columns=2, raster equal height, raster column skip=11mm]
-\begin{panel}{Takeaways}
-  \takeaway{1}{[First finding, one line.]}
-  \takeaway{2}{[Second finding, one line.]}
-  \takeaway{3}{[Third finding, one line.]}
+% =================== ROW 4: takeaways ===================
+\begin{panel}[fontupper=\fontsize{34}{44}\selectfont\raggedright, bottom=6mm]{What we learned}
+  \takeaway{1}{A camera's path alone says a lot about what its wearer is doing.}
+  \takeaway{2}{The one change that clearly helped: training against decoys from the same video, like the test does.}
+  \takeaway{3}{Gaze showed no confirmed gain; its timing needs checking, with more seeds.}
 \end{panel}
-\begin{panel}{Where it works, where it fails}
-  \placeholder{7.5cm}{Two example clips with retrieved text}
-\end{panel}
-\end{tcbraster}
 
 \vfill
 {\centering\color{bslate}\fontsize{24}{30}\selectfont
-Based on \emph{Seeing without Pixels} (CamFormer). Data: Ego-Exo4D.\par}
+Based on \emph{Seeing without Pixels} (CamFormer). Data: Ego-Exo4D. Accuracy: pick the right description out of five, chance 20\%. Charts start at 20\%.\par}
 
 \end{document}
