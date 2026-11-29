@@ -1,5 +1,5 @@
 # Poster figures. Usage: python make_figures.py <folder with egoexo4d_pretrain val .npz files> figures
-# Results numbers are copied from results/hard_negatives.md, results/ego_exo.md and results/gaze.md.
+# Results numbers are copied from results/hard_negatives.md, results/followups.md (grouping only, three-seed mean), results/ego_exo.md and results/gaze.md.
 import numpy as np, matplotlib, sys, os
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -42,10 +42,10 @@ def bars(name,labels,vals,colors,groups=None):
     for s in ["top","right","left"]: ax.spines[s].set_visible(False)
     ax.spines["bottom"].set_color(MUTE); ax.tick_params(length=0)
     return fig,ax
-hn=dict(A=[33.27,33.61,33.19],C=[33.50,33.57,33.16],B=[37.09,36.44,37.20])
-fig,ax=bars("hn",None,[np.mean(hn[k]) for k in "ACB"],[GREY,GREY,BLUE])
+hn=dict(A=[33.27,33.61,33.19],G=[33.73],B=[37.09,36.44,37.20])
+fig,ax=bars("hn",None,[np.mean(hn[k]) for k in "AGB"],[GREY,GREY,BLUE])
 ax.set_xticks(range(3),["authors'\nsetup","same-video\nbatches","+ extra\nloss term"],fontsize=17); save(fig,"hard_negatives")
-ego=np.mean([44.65,45.26,44.95]); uego=np.mean([45.35,45.02,44.91]); exo=np.mean([47.30,46.70,46.20]); uexo=np.mean([42.90,43.80,45.70])
+ego,uego,exo,uexo=44.99,45.02,46.53,43.33  # corrected runs, three-seed means
 fig,ax=bars("ee",None,[ego,uego,exo,uexo],[GREY,BLUE,GREY,BLUE],groups=np.array([-0.22,0.22,0.78,1.22]))
 ax.set_xticks([0,1],["first-person","third-person"],fontsize=17); save(fig,"ego_exo")
 fig,ax=bars("gz",None,[44.74,45.47,44.51],[GREY,BLUE,GREY])

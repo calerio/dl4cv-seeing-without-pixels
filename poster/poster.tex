@@ -77,7 +77,7 @@
 \vspace{12mm}
 \begin{tcolorbox}[enhanced, colback=bblue, colframe=bblue, arc=10mm, boxrule=0pt,
   left=20mm, right=20mm, top=10mm, bottom=10mm, halign=center]
-  {\display\spaceskip=0.34em plus 0.1em minus 0em\color{white}\fontsize{64}{76}\selectfont Can a camera's motion alone tell what someone is doing?\par}
+  {\display\color{white}\fontsize{64}{76}\selectfont\spaceskip=0.26em\relax  Can a camera's motion alone tell what someone is doing?\par}
 \end{tcolorbox}
 \rowgap
 
@@ -124,7 +124,7 @@
 \begin{panel}{One shared model}
   {\color{bslate}Grey: specialist models. Blue: one shared model.}
   \par\vspace{6mm}{\centering\includegraphics[width=\linewidth]{figures/ego_exo.pdf}\par}\vspace{6mm}
-  \textbf{First-person: no loss.} Third-person: slightly lower, within noise.
+  \textbf{First-person: no loss.} Third-person: 3.2 points lower, test too small to tell.
 \end{panel}
 \begin{panel}{Adding eye gaze}
   Where the wearer looks, as a second input.
@@ -143,6 +143,6 @@
 
 \vfill
 {\centering\color{bslate}\fontsize{24}{30}\selectfont
-Based on \emph{Seeing without Pixels} (CamFormer). Data: Ego-Exo4D. Accuracy: pick the right description out of five, chance 20\%. Charts start at 20\%.\par}
+Based on \emph{Seeing without Pixels} (CamFormer). Data: Ego-Exo4D; third-person: DynPose-100K. Accuracy: pick the right description out of five, chance 20\%. Charts start at 20\%.\par}
 
 \end{document}
