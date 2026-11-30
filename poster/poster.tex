@@ -79,10 +79,13 @@
 % ===== EXPERIMENT 1
 \HD{2195}{Train against wrong answers from the same recording}
 \T{110}{2318}{690}{36}{ink}{In the test, all five captions come from one recording. Our extra loss practises that.}
-\B{110}{2502}{32}{mute}{Clip: \textbf{``wipes the skillet''}}
-\foreach \y/\c/\a/\b in {2558/acc/wipes the skillet/pull together,2614/blue/places the jar/push apart,2670/grey/wipes the table/left out (same verb)}{
- \fill[\c,rounded corners=6pt] (110,\y-28) rectangle ++(36,36);
- \B{166}{\y}{32}{ink}{\a}\B{450}{\y}{32}{ink}{\bfseries\b}}
+\B{110}{2462}{32}{ink}{\bfseries One clip: a person wipes a skillet.}
+\B{110}{2506}{32}{mute}{Captions from the same recording:}
+\foreach \y/\c/\a/\b in {2562/acc/wipes the skillet/right: more similar,2618/blue/places the jar/wrong: less similar,2674/mute/wipes the table/same verb: skipped}{
+ \B{166}{\y}{32}{ink}{``\a''}\B{470}{\y}{32}{\c}{\bfseries\b}}
+\draw[acc,line width=7pt,line cap=round,line join=round] (112,2551)--(123,2562)--(144,2537);
+\draw[blue,line width=7pt,line cap=round] (116,2594)--(140,2618) (140,2594)--(116,2618);
+\draw[mute,line width=7pt,line cap=round] (114,2663)--(142,2663);
 \B{110}{2752}{44}{ink}{\bfseries L\textsubscript{total} = L\textsubscript{batch} + L\textsubscript{same recording}}
 \B{856}{2348}{36}{ink}{\bfseries Accuracy on cooking, repair, health (\%)}
 \R{2299}{2348}{30}{mute}{Large dot: mean of 3 runs. Small dots: each run.}
