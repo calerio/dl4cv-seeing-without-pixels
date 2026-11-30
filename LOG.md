@@ -2,6 +2,19 @@
 
 What was done, by date. Newest first. Plans are in [`SCHEDULE.md`](SCHEDULE.md).
 
+## Mon 30 Nov 2026
+- Poster finished ([`poster/`](poster/)).
+- README links the poster; data instructions rewritten for readers outside the cluster.
+
+**Next:** poster session on 1 Dec, report due 5 Dec.
+
+## Tue 24 Nov 2026
+- Presentation given in class.
+
+## Mon 23 Nov 2026
+- Report: shorter title, InfoNCE citation corrected, trimmed to six pages plus references
+  ([`report/main.pdf`](report/main.pdf)).
+
 ## Wed 18 Nov 2026
 - Report draft restructured into the sections the course asks for (abstract, introduction, related work,
   methodology, datasets, experiments and results, conclusions); LaTeX source and PDF in [`report/`](report/).

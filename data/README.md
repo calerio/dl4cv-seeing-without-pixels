@@ -1,11 +1,11 @@
-Datasets live on the Bocconi HPC, not in git. Record here where each one is and how to fetch it.
-
-Fetched on 13 Oct 2026. Paths are relative to the home directory of the account that holds the data.
+No pose, gaze or annotation data is stored in this repository, and our copies on the Bocconi cluster are not accessible from outside. To rerun
+the code, download the data yourself from the sources below. The paths are the ones the job scripts expect, relative
+to your home directory; change them in `scripts/slurm/` if yours differ.
 
 ## CamFormer release (public, from the authors' Google Drive)
-Source: the Drive folder linked in the upstream `DATA.md`. Fetched with `gdown <folder url>` on the login node.
+Source: the Drive folder linked in the upstream `DATA.md`. Fetch with `gdown <folder url>`.
 
-| What | Where on the HPC | Size |
+| What | Expected path | Size |
 |---|---|---|
 | Released checkpoints (4) | `~/dl4cv/seeing_without_pixels/checkpoints/` | 30 MB |
 | Precomputed retrieval features | `~/dl4cv/seeing_without_pixels/retrieval_features/` | 145 MB |
@@ -21,9 +21,9 @@ export EGOEXO4D_PI3_TRAJ_DIR="$CAMFORMER_DATA/pi3_preds"   # only for --use_pi3_
 ```
 
 ## Ego-Exo4D (licensed)
-Source: `egoexo -o ~/dl4cv/data/egoexo4d --parts metadata annotations take_eye_gaze --s3_profile egoexo4d -y` (from `pip install ego4d`). The download keys expire on 21 Oct 2026. The licence is individual, so these files stay in the licence holder's account.
+Source: `egoexo -o ~/dl4cv/data/egoexo4d --parts metadata annotations take_eye_gaze --s3_profile egoexo4d -y` (from `pip install ego4d`). You need your own licence, requested from the Ego-Exo4D site; its download keys expire, so fetch everything you need in one go.
 
-| What | Where on the HPC | Size |
+| What | Expected path | Size |
 |---|---|---|
 | Metadata (`takes.json`, `captures.json`, ...) | `~/dl4cv/data/egoexo4d/` | small |
 | Annotations (keystep, proficiency, atomic descriptions, expert commentary, relations, ego pose, splits) | `~/dl4cv/data/egoexo4d/annotations/` | 11 GB |
