@@ -3,6 +3,7 @@
 \renewcommand{\ttdefault}{cmtt}
 \input{preamble}
 \usepackage{booktabs}
+\usepackage{tikz}
 \definecolor{cvprblue}{rgb}{0.21,0.49,0.74}
 \usepackage[breaklinks,colorlinks,allcolors=cvprblue]{hyperref}
 
@@ -28,37 +29,42 @@ grouping examples alone provides no measurable benefit. Training one model on fi
 preserves first-person performance; on third-person data it trails the specialist by 3.2 points, a gap our
 1,000-question test cannot resolve. Eye gaze provides no confirmed improvement in the tested configuration, and the
 model's accuracy changes by less than 0.2 points under per-frame position noise of up to 1\,cm, while training with such noise adds no
-measurable benefit. Better training comparisons improved recognition; the benefits of additional inputs and
-augmentation depend on the setting.
+measurable benefit.
 Code: \url{https://github.com/calerio/dl4cv-seeing-without-pixels}.
 \end{abstract}
 
 \section{Introduction}
-Camera movement provides an indirect record of human activity. A person walking across a room, bending over a
-bicycle, or jumping towards a basketball hoop produces different patterns of position and orientation. CamFormer
+How a camera moves says something about what its wearer is doing. A person walking across a room, bending over a
+bicycle, or jumping towards a basketball hoop produces different patterns of position and orientation (Fig.~\ref{fig:paths}). CamFormer
 exploits this relationship by learning to match a camera's trajectory, the sequence of its positions and
 orientations over time, to a written action description, without processing the video frames
 \cite{xue2026seeing}. It is a small Transformer (about 0.6\,M parameters\footnote{598,144 in the released
 checkpoint; the paper's Table 2 lists 0.3\,M.}) that maps trajectories into the space of a frozen CLIP text
 encoder \cite{radford2021clip}.
 
-However, the information available from camera movement depends on the activity. Large body movements may
-distinguish physical activities, whereas different steps in cooking or repair can produce similar head movements,
-and the authors report far lower accuracy on these procedural activities (their supplementary 3.3). Recognising
-them requires distinguishing subtle differences between trajectories. Our first experiment addresses this
-difficulty by changing the comparisons used during training: the model must distinguish actions from the same
-recording rather than rely mainly on alternatives drawn from unrelated recordings.
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/paths.png}
+\caption{Head paths of three Ego-Exo4D recordings seen from above, first 30\,s, same scale: cooking (left), dancing
+(middle) and playing the violin (right, small mark; the circle enlarges it 25 times). Ring: start. Dot: end. Single
+examples, not averages.}
+\label{fig:paths}
+\end{figure}
 
-This limitation also motivates our gaze experiment. Eye gaze measures where the wearer is looking relative to their
-head. The eyes can shift between objects while the head remains almost stationary, so gaze may provide information
-that the camera trajectory misses. We investigate whether adding these measurements helps distinguish procedural
-actions.
+Not every activity is equally easy to read from a path. Large body movements set physical activities apart, but
+different steps in cooking or repair can produce similar head movements, and the authors report far lower accuracy on
+these procedural activities (their supplementary 3.3). In our first experiment we change what the model is trained
+against: it must tell apart actions from the same recording, where standard training draws its alternatives mainly
+from unrelated recordings.
 
-We then examine two further conditions affecting the model's usefulness. First, we test whether one encoder can
-process both first-person trajectories, recorded by a camera worn by the actor, and third-person trajectories,
-recorded by someone observing an activity; the authors train a separate model for each. Second, we introduce
-controlled errors into camera positions to measure sensitivity to imperfect tracking and determine whether training
-with those errors improves robustness.
+The same difficulty motivates our gaze experiment. Eye gaze measures where the wearer is looking relative to their
+head. The eyes can move between objects while the head stays almost still, so gaze may capture what the trajectory
+misses. We test whether adding it helps on procedural actions.
+
+We also test the model in two other settings. First, we ask whether one encoder can
+handle both first-person trajectories, recorded by a camera worn by the actor, and third-person trajectories,
+recorded by someone observing an activity; the authors train a separate model for each. Second, we add
+noise to the camera positions, measure how accuracy drops, and test whether training with noise helps.
 
 Our main contribution is a training loss that compares each clip only with other actions from its own recording.
 Together with grouped batches, it raises procedural accuracy by 3.55 points over standard fine-tuning, in all three
@@ -70,25 +76,24 @@ is compared with a baseline that receives the same extra training.
 \label{sec:related}
 
 \subsection{Learning activity representations from movement}
-Movement can reveal activity even when appearance information is limited. Kitani et al.\ used camera motion to
+Kitani et al.\ used camera motion to
 discover patterns in first-person sports videos \cite{kitani2011fast}. More recently, IMU2CLIP learned to associate
 motion-sensor recordings with language and video through a shared representation \cite{moon2023imu2clip}. Its
-central principle is that a movement encoder can learn useful meaning by aligning its outputs with representations
-from pretrained models. CamFormer applies this principle to camera trajectories \cite{xue2026seeing}.
+idea is to align a movement encoder with the outputs of pretrained models. CamFormer does the same for camera
+trajectories \cite{xue2026seeing}.
 
 \subsection{Choosing informative training comparisons}
 Contrastive learning trains a model to distinguish matching examples from mismatched ones. In CLIP, for example, an
 image should match its caption more closely than other captions in the training batch \cite{radford2021clip}.
-However, the difficulty and relevance of those alternatives influence what the model learns.
+What the model learns depends on how hard those other captions are.
 
 Hard negatives are mismatched examples that resemble the correct answer and are therefore difficult to
 distinguish. Robinson et al.\ investigate their role in contrastive representation learning
 \cite{robinson2021hard}. In egocentric video, EgoNCE introduces nearby clips from the same recording as additional
 negatives and treats clips sharing a verb and a noun as positive pairs \cite{lin2022egovlp}.
 
-Our experiment follows this motivation but uses a separate loss over same-recording alternatives. We also exclude
-captions sharing the same main action verb from the negative comparisons. This exclusion reduces potentially
-misleading comparisons without explicitly treating those clips as additional positive pairs.
+We follow the same idea but put the same-recording negatives in a separate loss. We also drop negatives that share
+the clip's main action verb, since they may describe the same movement; we do not treat them as positives.
 
 \subsection{Learning across viewpoints}
 A head-mounted camera moves with the person doing the activity; a camera filming them from outside moves however
@@ -100,23 +105,22 @@ model handle both, when the two datasets also differ in where the poses come fro
 rate?
 
 \subsection{Gaze as complementary information}
-Camera orientation describes head movement, but it does not fully determine where the wearer looks. Eye movements
-provide additional information about attention and interaction with objects. Li et al.\ jointly model gaze and
+Camera orientation follows the head, not the eyes. Li et al.\ jointly model gaze and
 actions in first-person video and report benefits for recognition \cite{li2018eye}.
 
-This motivates adding gaze to CamFormer, particularly for procedural activities involving small head movements.
-Whether it helps depends on both the information in the signal and its correct alignment with the trajectory.
+We add gaze to CamFormer, where we expect it to matter most for procedural activities with small head movements. It
+can only help if it is correctly aligned with the trajectory.
 
 \subsection{Robustness to measurement errors}
-High accuracy on unchanged inputs does not establish reliability when measurements deteriorate. Hendrycks and
+Hendrycks and
 Dietterich evaluate robustness across predefined corruption types and severity levels
 \cite{hendrycks2019corruptions}. Sensor studies use artificial disturbances such as jitter and drift for
 augmentation, with mixed results: per-frame jitter did not help a wrist-sensor classifier \cite{um2017augmentation}
 and hurt pose estimation from body-worn sensors \cite{wu2025moda}.
 
-We adopt the principle of evaluating several noise strengths. Our experiment concerns independent errors in camera
-positions and tests the same noise family used during augmentation, which the corruption benchmark avoids. It
-therefore measures sensitivity to a known disturbance rather than general robustness to real tracking failures.
+Like them, we evaluate several noise strengths. Unlike them, we test on the same noise family we train with:
+independent errors in camera positions. Our experiment measures sensitivity to this known noise, and says nothing about
+real tracking failures.
 
 \section{Methodology}
 \label{sec:method}
@@ -124,12 +128,12 @@ therefore measures sensitivity to a known disturbance rather than general robust
 \subsection{From camera measurements to trajectory tokens}
 Each trajectory consists of camera poses sampled over time. A pose contains three position coordinates and four
 quaternion values representing orientation. The loader selects a window around a captioned action and expresses
-its poses relative to the window's middle pose. This removes the recording's arbitrary position and orientation
-reference while retaining the movement within the window.
+its poses relative to the window's middle pose. This removes the recording's arbitrary origin and
+orientation and keeps the movement within the window.
 
 Relative rotations are converted into a six-dimensional representation. Each moment consequently has nine pose
-features: three for translation and six for rotation. In the first-person configuration, gravity provides an
-additional reference indicating the direction of world-down in the reference camera frame.
+features: three for translation and six for rotation. For first-person data, a gravity vector also
+gives the direction of world-down in the reference camera frame.
 
 The model projects each nine-dimensional pose into a 128-dimensional token, a vector representing one moment.
 Gravity is projected separately and added as a token at the beginning of the sequence. Positional encodings
@@ -138,19 +142,19 @@ identify temporal order.
 Four Transformer layers with four attention heads combine information across moments through self-attention.
 
 The resulting frame representations are projected into 512 dimensions. Their average over the labelled action
-interval forms the motion embedding, a vector summarising the action. The surrounding window provides context
-through attention, while the averaging interval identifies the action being described.
+interval forms the motion embedding, a vector summarising the action. Attention sees the
+whole window; the average covers only the action.
 
 \subsection{Matching movement with language}
 A pretrained CLIP text encoder converts the corresponding caption into a 512-dimensional text embedding. Its
-weights remain frozen, so training adjusts CamFormer to produce compatible motion representations.
+weights stay frozen; we train only CamFormer.
 
 Both embeddings are normalised to unit length, so their dot product is cosine similarity. For motion embedding $m_i$ and text embedding
 $t_j$, the training score is
 \begin{equation}
 s_{ij} = \frac{m_i^\top t_j}{\tau},
 \end{equation}
-where the temperature $\tau=0.07$ controls the concentration of the scores used in the loss.
+with temperature $\tau=0.07$.
 
 \subsection{Learning from matching and mismatched pairs}
 \label{sec:loss}
@@ -176,12 +180,11 @@ contribute to this term. The objective becomes
 \begin{equation}
 \mathcal{L} = \mathcal{L}_{\text{batch}} + \lambda\,\mathcal{L}_{\text{take}}, \qquad \lambda = 1.
 \end{equation}
-The additional term ensures that same-recording alternatives receive explicit attention rather than being diluted
-among many unrelated comparisons.
+The new term keeps same-recording negatives from being outnumbered by unrelated clips.
 
 \subsection{Incorporating viewpoint and gaze}
 The joint model optionally receives a learned domain embedding identifying a trajectory as first- or third-person.
-This vector is added to its tokens, allowing the encoder to condition its processing on the input domain.
+We add this vector to every token.
 
 For the gaze experiment, four features describe each aligned measurement: horizontal gaze angle, vertical gaze
 angle, log depth, and a validity flag. A linear projection converts these features into the token width and adds
@@ -194,8 +197,8 @@ The robustness experiment perturbs raw positions before computing relative poses
 \begin{equation}
 \tilde{p}_t = p_t + \epsilon_t, \qquad \epsilon_t\sim\mathcal{N}(0,\sigma^2 I_3).
 \end{equation}
-Errors are independent across frames and coordinates, while rotations remain unchanged. During evaluation,
-reproducible noise draws ensure that competing models receive identical disturbed inputs.
+Errors are independent across frames and coordinates, and we leave rotations unchanged. At test time all models see
+the same noise draws.
 
 \begin{table}[t]
 \centering\small
@@ -246,9 +249,8 @@ groups of 1,000 questions concern body posture, hands and arms, legs and feet, a
 The main task is motion-to-text matching. Given a trajectory and five candidate descriptions, the model selects the
 description with the highest embedding similarity. Chance accuracy is 20\%.
 
-On Ego-Exo4D, incorrect descriptions come from the same recording but describe different actions. Consequently,
-recognising the broader activity is insufficient: the model must distinguish steps performed by the same person in
-the same setting.
+On Ego-Exo4D, incorrect descriptions come from the same recording but describe different actions. Recognising
+the activity is not enough: the model must tell apart steps by the same person in the same place.
 No video frames enter our models, although the third-person trajectories are themselves estimated from video.
 
 \begin{table}[t]
@@ -283,8 +285,8 @@ although the settings are the same. The third-person specialist retains the orig
 configuration.
 
 Each main setup uses three training seeds, which vary the randomness of training. The gaze experiment stops after
-one seed because its predefined pilot criterion is not met. Frozen-encoder gaze is assessed against the released
-checkpoint and a matching frozen control rather than treated as equivalent to full fine-tuning.
+one seed because its predefined pilot criterion is not met. We compare frozen-encoder gaze with the released
+checkpoint and a matching frozen control.
 
 We report accuracy differences in percentage points with 95\% intervals from a paired two-level bootstrap with
 10,000 resamples. Each resample draws the training seeds of each setup with replacement, then the test recordings
@@ -293,7 +295,7 @@ questions are resampled because questions from one recording are correlated. Wit
 this interval is rough, so we also quote per-seed results where a claim rests on them. We describe an improvement
 as unresolved when its interval includes zero; this does not establish that the effect is absent.
 
-There are two distinct limitations concerning model selection and experimental development. First, the original
+Two limits apply to model selection and to how we developed the experiments. First, the original
 authors selected the released checkpoints using validation loss, while the Ego-Exo4D benchmark questions come from
 those validation recordings. These recordings were not used to update the original model's weights, but they
 influenced which checkpoint was released. Our experiments inherit that selection history. We evaluate our own
@@ -317,42 +319,53 @@ remains: DynPose-100K with its original poses scores 39.2\% from the released fe
 paper. We repeated the 44.81\% check before each new batch of training, as a guard against silent code changes. This
 reproduces evaluation from released weights, not the original training.
 
+\begin{figure}[t]
+\centering\small
+\begin{tikzpicture}[x=0.62cm,y=0.5cm]
+\foreach \v in {32,34,36,38}{\draw[black!20] (\v-32,0.4)--(\v-32,-3.5);\node[below] at (\v-32,-3.5) {\v};}
+\foreach \y/\l/\m/\p/\q/\r in {0/A/33.36/33.27/33.61/33.19,1/C/33.41/33.50/33.57/33.16,2/G/33.73/33.96/34.11/33.12,3/B$'$/36.91/37.09/36.44/37.20}{
+ \node[left] at (-0.3,-\y) {\l};\node[right] at (6.4,-\y) {\m};
+ \foreach \v in {\p,\q,\r}{\fill[cvprblue!45] (\v-32,-\y) circle (2pt);}
+ \fill[cvprblue] (\m-32,-\y) circle (3.2pt);}
+\end{tikzpicture}
+\caption{Procedural accuracy (\%) of the setups in Table~\ref{tab:hn}. Small dots: each seed. Large dots: mean.}
+\label{fig:hn}
+\end{figure}
+
 \subsection{Emphasising same-recording alternatives}
 \label{sec:hn}
-The first experiment addresses a mismatch between training and evaluation. Standard training draws alternatives
-from across the dataset, whereas the Ego-Exo4D benchmark asks the model to distinguish actions within the same
-recording. With batches of 1,024 examples, only about one of the 1,023 alternatives comes from the same recording.
-Such alternatives can be more informative than unrelated activities. For example, a test question contrasts ``C
+Training and testing do not match. Standard training draws negatives from the whole dataset, but the Ego-Exo4D
+benchmark asks the model to tell apart actions within one recording. With batches of 1,024 examples, only about one of the 1,023 alternatives comes from the same recording.
+For example, a test question contrasts ``C
 places the jar of salt in the kitchen cabinet'' with ``C wipes the skillet with the kitchen towel'' (C is the
-camera wearer): both belong to the same setting but require different interpretations of movement.
+camera wearer): same kitchen, different movement.
 
-We increase their presence by grouping eight clips from each recording, separated by at least four seconds within
+We add more of them by grouping eight clips from each recording, separated by at least four seconds within
 the group (two groups from one recording can land in the same batch). We then add the within-recording loss
 described in Section~\ref{sec:loss}. To identify which change matters, we compare the complete setup, B$'$, with
 standard fine-tuning (A) and with controls for verb masking (C) and grouping (G), Table~\ref{tab:hn}.
 
 The complete setup improves procedural accuracy by 3.55 points over standard fine-tuning, with a 95\% interval of
-+2.37 to +4.83. The improvement appears in all three seeds (37.09, 36.44 and 37.20 against 33.27, 33.61 and 33.19).
++2.37 to +4.83. We see the gain in all three seeds (Fig.~\ref{fig:hn}: 37.09, 36.44 and 37.20 against 33.27, 33.61 and 33.19).
 Physical accuracy also increases by 1.53 points, with an interval of +0.31 to +2.64, so the procedural gain does not
 come at its expense.
 
-The controls show why the additional loss matters. Verb masking alone gives no measurable overall improvement
-(C$-$A: +0.11, $-$0.57 to +0.74). Grouping with the mask also gives no measurable procedural improvement over
-masking alone: the difference is +0.32 points, with an interval of $-$0.60 to +1.23. In contrast, adding the
-within-recording loss to that grouped setup improves procedural accuracy by 3.18 points, with an interval of +1.95
+The controls show that the loss is what matters. Verb masking alone does not measurably improve overall accuracy
+(C$-$A: +0.11, $-$0.57 to +0.74). Grouping with the mask does not
+measurably beat masking alone on procedural questions: we find +0.32 points, with an interval of $-$0.60 to +1.23. Adding the
+within-recording loss to grouping improves procedural accuracy by 3.18 points, with an interval of +1.95
 to +4.49.
 
 Diagnostics support this interpretation. Even in grouped batches, same-recording negatives account for less than
-3\% of the weight on negatives under the standard loss. Grouping supplies relevant comparisons, but the extra term
-is needed to emphasise them; the term in turn needs the grouping to have pairs to work on.
+3\% of the weight on negatives under the standard loss. Grouping brings these
+negatives into the batch, the new term makes them count, and the term needs grouping to have pairs to work on.
 
 The gain has limits. No improvement is resolved in the reverse text-to-motion task, where a caption selects among
 trajectories (B$'-$A on procedural: +0.74, interval including zero), although both loss terms are symmetric; we did
-not establish why. Nor is any improvement resolved in zero-shot transfer to Nymeria. The method also emphasises
-comparisons resembling the benchmark's construction, and its design followed an earlier test result: the move to
-the extra loss came after an unseeded grouping-only run with a different negative mask scored 44.84\% overall. The
-evidence therefore supports improvement on the tested motion-to-text task rather than a general improvement in
-activity understanding.
+not establish why. Nor is any improvement resolved in zero-shot transfer to Nymeria. Our loss also mirrors how the
+benchmark is built, and its design followed an earlier test result: the move to
+the extra loss came after an unseeded grouping-only run with a different negative mask scored 44.84\% overall. We
+therefore claim a gain on this motion-to-text task only.
 
 \begin{table}[t]
 \centering\small
@@ -383,42 +396,60 @@ per clip, approximately one-third instead had 24 or 25 frames per second. We cor
 all setups; Table~\ref{tab:egoexo} reports the corrected runs. None of the differences between the two rounds was
 resolved.
 
-The joint model preserves first-person performance under the predefined equivalence criterion. U1 differs from the
+The joint model keeps first-person accuracy within the margin we set before the runs. U1 differs from the
 ego specialist by +0.03 points, with an interval of $-$0.61 to +0.68, inside the $\pm$1.5-point margin.
 
-The third-person comparison is less conclusive. U1 scores 3.20 points below the exo specialist, but its interval
+The third-person result is less clear. U1 scores 3.20 points below the exo specialist, but its interval
 extends from $-$6.49 to +0.20. This neither satisfies the predefined $\pm$3-point equivalence margin nor establishes
 a definite degradation. An interval based on the three seed means is wider still, from $-$8.47 to +2.07. With only
 1,000 exo questions and seed-to-seed swings of up to four points (U1: 41.7 to 45.8), this test cannot resolve
-differences of this size. The domain embedding also provides no measurable improvement over U0 (U1$-$U0 on exo:
+differences of this size. The domain embedding does not measurably improve on U0 (U1$-$U0 on exo:
 $-$0.53, $-$3.61 to +2.78).
 
-The exo-only control reveals a separate effect. E$\to$X retains strong exo performance but falls to 32.58\% on ego
+E$\to$X shows a different effect. It keeps its exo accuracy but falls to 32.58\% on ego
 data, consistent with forgetting the original domain. Joint training maintains ego performance near 45\%.
 
-However, the specialist gap cannot be attributed solely to sharing an encoder. The joint models resample exo inputs
-to 20\,Hz and convert camera axes, whereas the exo specialist retains its original processing. U0 and E$\to$X share
+We cannot put the exo gap down to sharing an encoder alone. The joint models resample exo inputs
+to 20\,Hz and convert camera axes; the exo specialist keeps the original processing. U0 and E$\to$X share
 this pipeline and their starting weights, making their comparison closer to isolating joint training. Their exo
 difference is $-$2.50 points, with an interval of $-$5.69 to +0.58, and is also unresolved.
 
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccc}
+\toprule
+Setup (one seed) & Procedural & Physical & Overall \\
+\midrule
+G0: no gaze & 33.35 & 51.44 & 44.74 \\
+GT: real gaze & 34.07 & 52.18 & 45.47 \\
+GT-shuf: donor gaze & 33.23 & 51.14 & 44.51 \\
+GF: real gaze, frozen & 33.54 & 51.84 & 45.06 \\
+GF-shuf: donor, frozen & 33.46 & 51.23 & 44.65 \\
+\bottomrule
+\end{tabular}
+\caption{Motion-to-text accuracy (\%) on Ego-Exo4D with eye gaze.}
+\label{tab:gaze}
+\end{table}
+
 \subsection{Adding eye gaze}
 \label{sec:gaze}
-We test two approaches. In GF, the released trajectory encoder remains frozen and only the gaze projection learns.
-In GT, the complete model is fine-tuned. Each approach has a control receiving gaze from another moment or person,
-intended to distinguish useful action-specific information from the effect of adding another input.
+We test two setups. In GF, we freeze the released encoder and train only the gaze projection.
+In GT, we fine-tune the whole model. Each has a control that gets gaze from another moment or person, to separate
+what gaze says about the action from the effect of an extra input.
 
 Before extending the experiment to three seeds, we apply a predefined pilot criterion to 5,000 same-recording
 questions constructed from training recordings. GT must outperform both the no-gaze model and its donor-gaze
 control by at least one percentage point. Its gains are 0.60 and 0.84 points, respectively, so additional seeds are
 not run. This is a computational-budget decision, not evidence that gaze has no effect.
 
-The single-seed models are subsequently evaluated on the benchmark (Table~\ref{tab:gaze}). GT scores 0.72 points above the no-gaze baseline
+We then test the single-seed models on the benchmark (Table~\ref{tab:gaze}). GT scores 0.72 points above the no-gaze baseline
 on procedural questions, but the interval of $-$0.39 to +1.84 includes zero. With a frozen encoder, GF
 scores 0.08 points above its donor control ($-$0.51 to +0.66). All four procedural intervals include zero, and these intervals reflect test-recording uncertainty rather than variability across
 retraining runs.
 
-The result also depends on input preparation. Temporal alignment between gaze and poses was not verified, so the
-measurements may not describe precisely the same moments. In addition, the donor controls differ from real gaze in
+We did not verify that gaze and poses are aligned in time, so they may not describe the same moments. The donor
+controls also differ from real gaze in
 recording source and validity rates.
 
 \begin{table}[t]
@@ -459,14 +490,13 @@ with an interval of $-$0.08 to +0.51. Two additional noise draws give the same q
 narrow, so a gain above about half a point would probably have shown. The clean-input difference is $-$0.03 points,
 with an interval of $-$0.44 to +0.38, and is also unresolved.
 
-The clearer finding concerns the baseline's sensitivity. Without noise augmentation, accuracy changes by less than
+The clearer finding is how well the baseline copes. Without noise augmentation, accuracy changes by less than
 0.2 points up to 1\,cm and falls by less than one point at 2\,cm, although at 1\,cm the error on each step (about
 2.4\,cm) already exceeds the median step in 13 of the 20 sampled recordings. A larger decline, approximately five
 points, appears at 5\,cm.
 
-These findings concern independent position jitter, not tracking errors in general. Real tracking error can be
-temporally correlated, while our experiment leaves rotations unchanged and does not simulate tracking loss or
-drift. Moreover, the augmented model is tested on the same noise family used in training.
+This holds for independent position jitter only. Real tracking errors can be correlated over time; we leave rotations
+unchanged and do not simulate tracking loss or drift.
 
 One possible explanation for the baseline's tolerance is that the model relies on the larger shape of the path over
 seconds, such as crossing a room or bending towards a counter, more than on frame-to-frame detail, and that
@@ -496,24 +526,4 @@ served, before us, to pick the released checkpoint.
 \bibliographystyle{ieeenat_fullname}
 \bibliography{refs}
 }
-\newpage
-\appendix
-\section{Additional table}
-\begin{table}[!h]
-\centering\small
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{lccc}
-\toprule
-Setup (one seed) & Procedural & Physical & Overall \\
-\midrule
-G0: no gaze & 33.35 & 51.44 & 44.74 \\
-GT: real gaze & 34.07 & 52.18 & 45.47 \\
-GT-shuf: donor gaze & 33.23 & 51.14 & 44.51 \\
-GF: real gaze, frozen & 33.54 & 51.84 & 45.06 \\
-GF-shuf: donor, frozen & 33.46 & 51.23 & 44.65 \\
-\bottomrule
-\end{tabular}
-\caption{Motion-to-text accuracy (\%) on Ego-Exo4D with eye gaze.}
-\label{tab:gaze}
-\end{table}
 \end{document}
