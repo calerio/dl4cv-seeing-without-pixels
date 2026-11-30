@@ -55,7 +55,7 @@ examples, not averages.}
 \label{fig:paths}
 \end{figure}
 
-Not every activity is equally easy to read from a path. Large body movements set physical activities apart, but
+Not every activity is equally easy to read from a path. Large body movements may set physical activities apart, but
 different steps in cooking or repair can produce similar head movements, and the authors report far lower accuracy on
 these procedural activities (their supplementary 3.3). In our first experiment we change what the model is trained
 against: it must tell apart actions from the same recording, where standard training draws its alternatives mainly
@@ -73,8 +73,8 @@ noise to the camera positions, measure how accuracy drops, and test whether trai
 Our main contribution is a training loss that compares each clip only with other actions from its own recording.
 Together with grouped batches, it raises procedural accuracy by 3.55 points over standard fine-tuning, in all three
 training seeds; 3.18 of these points come from adding the loss to grouped batches. Our other experiments show that
-one model can match the first-person specialist, and test where gaze and noise augmentation do and do not help. Each
-is compared with a baseline that receives the same extra training.
+one model can match the first-person specialist, and find no confirmed gain from gaze or noise augmentation. Fully fine-tuned models are compared with a baseline that
+receives the same extra training.
 
 \section{Related Work}
 \label{sec:related}
@@ -89,7 +89,7 @@ trajectories \cite{xue2026seeing}.
 \subsection{Choosing informative training comparisons}
 Contrastive learning trains a model to distinguish matching examples from mismatched ones. In CLIP, for example, an
 image should match its caption more closely than other captions in the training batch \cite{radford2021clip}.
-What the model learns depends on how hard those other captions are.
+What the model learns is influenced by how hard and how relevant those other captions are.
 
 Hard negatives are mismatched examples that resemble the correct answer and are therefore difficult to
 distinguish. Robinson et al.\ investigate their role in contrastive representation learning
@@ -97,7 +97,7 @@ distinguish. Robinson et al.\ investigate their role in contrastive representati
 negatives and treats clips sharing a verb and a noun as positive pairs \cite{lin2022egovlp}.
 
 We follow the same idea but put the same-recording negatives in a separate loss. We also drop negatives that share
-the clip's main action verb, since they may describe the same movement; we do not treat them as positives.
+the clip's main action verb, since they may describe the same action; we do not treat them as positives.
 
 \subsection{Learning across viewpoints}
 A head-mounted camera moves with the person doing the activity; a camera filming them from outside moves however
@@ -112,8 +112,8 @@ rate?
 Camera orientation follows the head, not the eyes. Li et al.\ jointly model gaze and
 actions in first-person video and report benefits for recognition \cite{li2018eye}.
 
-We add gaze to CamFormer, where we expect it to matter most for procedural activities with small head movements. It
-can only help if it is correctly aligned with the trajectory.
+We add gaze to CamFormer, where we expect it to matter most for procedural activities with small head movements. Whether it helps depends on what the signal contains
+and on its alignment with the trajectory.
 
 \subsection{Robustness to measurement errors}
 Hendrycks and
@@ -283,9 +283,8 @@ single checkpoint.}
 \label{sec:protocol}
 The ego-based experiments fine-tune the released eight-second CamFormer checkpoint for 20 epochs. They use AdamW, a
 learning rate of $10^{-4}$, and batch size 1,024. Training samples context windows of up to eight seconds, while
-standard Ego-Exo4D evaluation uses a four-second window. Standard ego fine-tuning was retrained for each experiment
-on that experiment's code revision, so its three-seed mean differs slightly between tables (45.01, 44.99 and 44.93)
-although the settings are the same. The third-person specialist retains the original exo
+standard Ego-Exo4D evaluation uses a four-second window. Standard ego fine-tuning was retrained for each experiment on newer code with the same settings, and its three-seed mean
+differs slightly between tables (45.01, 44.99 and 44.93). The third-person specialist retains the original exo
 configuration.
 
 Each main setup uses three training seeds, which vary the randomness of training. The gaze experiment stops after
@@ -342,9 +341,9 @@ Training and testing do not match. Standard training draws negatives from the wh
 benchmark asks the model to tell apart actions within one recording. With batches of 1,024 examples, only about one of the 1,023 alternatives comes from the same recording.
 For example, a test question contrasts ``C
 places the jar of salt in the kitchen cabinet'' with ``C wipes the skillet with the kitchen towel'' (C is the
-camera wearer): same kitchen, different movement.
+camera wearer): same recording, different actions.
 
-We add more of them by grouping eight clips from each recording, separated by at least four seconds within
+We add more same-recording alternatives by grouping eight clips from each recording, separated by at least four seconds within
 the group (two groups from one recording can land in the same batch). We then add the within-recording loss
 described in Section~\ref{sec:loss}. To identify which change matters, we compare the complete setup, B$'$, with
 standard fine-tuning (A) and with controls for verb masking (C) and grouping (G), Table~\ref{tab:hn}.
@@ -354,7 +353,7 @@ The complete setup improves procedural accuracy by 3.55 points over standard fin
 Physical accuracy also increases by 1.53 points, with an interval of +0.31 to +2.64, so the procedural gain does not
 come at its expense.
 
-The controls show that the loss is what matters. Verb masking alone does not measurably improve overall accuracy
+The controls show why the additional loss matters. Verb masking alone does not measurably improve overall accuracy
 (C$-$A: +0.11, $-$0.57 to +0.74). Grouping with the mask does not
 measurably beat masking alone on procedural questions: we find +0.32 points, with an interval of $-$0.60 to +1.23. Adding the
 within-recording loss to grouping improves procedural accuracy by 3.18 points, with an interval of +1.95
@@ -410,10 +409,10 @@ a definite degradation. An interval based on the three seed means is wider still
 differences of this size. The domain embedding does not measurably improve on U0 (U1$-$U0 on exo:
 $-$0.53, $-$3.61 to +2.78).
 
-E$\to$X shows a different effect. It keeps its exo accuracy but falls to 32.58\% on ego
+E$\to$X shows a different effect. It does well on exo data but falls to 32.58\% on ego
 data, consistent with forgetting the original domain. Joint training maintains ego performance near 45\%.
 
-We cannot put the exo gap down to sharing an encoder alone. The joint models resample exo inputs
+We cannot attribute the exo gap to sharing an encoder alone. The joint models resample exo inputs
 to 20\,Hz and convert camera axes; the exo specialist keeps the original processing. U0 and E$\to$X share
 this pipeline and their starting weights, making their comparison closer to isolating joint training. Their exo
 difference is $-$2.50 points, with an interval of $-$5.69 to +0.58, and is also unresolved.
@@ -439,7 +438,7 @@ GF-shuf: donor, frozen & 33.46 & 51.23 & 44.65 \\
 \subsection{Adding eye gaze}
 \label{sec:gaze}
 We test two setups. In GF, we freeze the released encoder and train only the gaze projection.
-In GT, we fine-tune the whole model. Each has a control that gets gaze from another moment or person, to separate
+In GT, we fine-tune the whole model. Each has a control that gets gaze from another moment or person, meant to separate
 what gaze says about the action from the effect of an extra input.
 
 Before extending the experiment to three seeds, we apply a predefined pilot criterion to 5,000 same-recording
@@ -494,7 +493,7 @@ with an interval of $-$0.08 to +0.51. Two additional noise draws give the same q
 narrow, so a gain above about half a point would probably have shown. The clean-input difference is $-$0.03 points,
 with an interval of $-$0.44 to +0.38, and is also unresolved.
 
-The clearer finding is how well the baseline copes. Without noise augmentation, accuracy changes by less than
+The clearer finding is how sensitive the baseline is. Without noise augmentation, accuracy changes by less than
 0.2 points up to 1\,cm and falls by less than one point at 2\,cm, although at 1\,cm the error on each step (about
 2.4\,cm) already exceeds the median step in 13 of the 20 sampled recordings. A larger decline, approximately five
 points, appears at 5\,cm.
@@ -507,7 +506,7 @@ seconds, such as crossing a room or bending towards a counter, more than on fram
 independent jitter averages out over a clip. We do not directly test this mechanism.
 
 \section{Conclusions}
-From a camera's path alone, CamFormer picks the right description 44.81\% of the time against 20\% by chance. Our
+From a camera's path alone, CamFormer on Ego-Exo4D picks the right description 44.81\% of the time against 20\% by chance. Our
 evaluation reproduces that figure.
 
 The one change that clearly helped was to train the way the test asks: against wrong answers from the same
@@ -517,8 +516,7 @@ Nymeria did not move, and the design was shaped partly by test scores we had alr
 
 The other three experiments gave more limited answers. One joint model matches the first-person specialist within
 our margin; on third-person video it scored 3.20 points lower, and our 1,000-question test is too small to settle
-whether that gap is real. Gaze, as
-we aligned it and with one seed, showed no gain. And centimetre-level jitter barely moves the accuracy, so
+whether that gap is real. Gaze, as we aligned it and with one seed, showed no confirmed gain. And centimetre-level jitter barely moves the accuracy, so
 training against it has little to fix.
 
 Two follow-ups seem most useful: gaze with verified alignment and more seeds, and smooth drifting noise. If drift
