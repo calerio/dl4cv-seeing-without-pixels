@@ -20,14 +20,14 @@ Bocconi University, 20600 Deep Learning for Computer Vision}
 
 \begin{abstract}
 CamFormer \cite{xue2026seeing} recognises activities by matching camera trajectories to text descriptions, without
-processing video frames. We reproduce its reported performance on Ego-Exo4D exactly (44.81\% accuracy when choosing
-among five descriptions, where chance is 20\%) and investigate four extensions, each fine-tuned from the released
+processing video frames. Evaluating the released weights, we reproduce its reported accuracy on Ego-Exo4D (44.81\% when choosing
+among five descriptions, where chance is 20\%). We then investigate four extensions, each fine-tuned from the released
 checkpoint and compared with a matched baseline. Emphasising confusing actions from the same recording, through
 grouped batches and an extra loss term, raises accuracy on procedural activities from 33.4\% to 36.9\%, while
 grouping examples alone provides no measurable benefit. Training one model on first- and third-person trajectories
 preserves first-person performance; on third-person data it trails the specialist by 3.2 points, a gap our
 1,000-question test cannot resolve. Eye gaze provides no confirmed improvement in the tested configuration, and the
-model loses no accuracy under per-frame position noise of up to 1\,cm, while training with such noise adds no
+model's accuracy changes by less than 0.2 points under per-frame position noise of up to 1\,cm, while training with such noise adds no
 measurable benefit. Better training comparisons improved recognition; the benefits of additional inputs and
 augmentation depend on the setting.
 Code: \url{https://github.com/calerio/dl4cv-seeing-without-pixels}.
@@ -60,11 +60,11 @@ recorded by someone observing an activity; the authors train a separate model fo
 controlled errors into camera positions to measure sensitivity to imperfect tracking and determine whether training
 with those errors improves robustness.
 
-Our study begins by reproducing the released CamFormer checkpoint's evaluation. We then compare each extension
-against an appropriate baseline, using additional controls to separate the proposed change from ordinary
-fine-tuning. The strongest result comes from emphasising same-recording comparisons during training. The other
-experiments identify limitations and unresolved questions concerning viewpoint sharing, gaze integration, and
-robustness.
+Our main contribution is a training loss that compares each clip only with other actions from its own recording.
+Together with grouped batches, it raises procedural accuracy by 3.55 points over standard fine-tuning, in all three
+training seeds; 3.18 of these points come from adding the loss to grouped batches. Our other experiments show that
+one model can match the first-person specialist, and test where gaze and noise augmentation do and do not help. Each
+is compared with a baseline that receives the same extra training.
 
 \section{Related Work}
 \label{sec:related}
@@ -135,8 +135,7 @@ The model projects each nine-dimensional pose into a 128-dimensional token, a ve
 Gravity is projected separately and added as a token at the beginning of the sequence. Positional encodings
 identify temporal order.
 
-Four Transformer layers with four attention heads combine information across moments through self-attention. Lowering the camera can then mean one thing after
-walking to a work surface and another in the middle of repeated jumping.
+Four Transformer layers with four attention heads combine information across moments through self-attention.
 
 The resulting frame representations are projected into 512 dimensions. Their average over the labelled action
 interval forms the motion embedding, a vector summarising the action. The surrounding window provides context
@@ -233,13 +232,14 @@ questions are constructed from the dataset's validation recordings, a point rele
 Section~\ref{sec:protocol}. For the gaze experiment we use Ego-Exo4D's eye-gaze recordings.
 
 \subsection{DynPose-100K}
-The third-person experiments use DynPose-100K, whose camera poses are estimated from internet videos using ViPE.
+The third-person experiments use DynPose-100K \cite{rockwell2025dynpose}, with camera poses
+estimated from internet videos using ViPE \cite{huang2025vipe}.
 Unlike the Aria trajectories, these inputs lack measured gravity and have approximate scale.
 
 After the original pose-scale filter, 88,151 training pairs remain. Evaluation uses 1,000 five-choice questions.
 
 \subsection{Nymeria}
-Nymeria is used only for zero-shot evaluation: the models are tested without training on this dataset. Its four
+Nymeria \cite{ma2024nymeria} is used only for zero-shot evaluation: the models are tested without training on this dataset. Its four
 groups of 1,000 questions concern body posture, hands and arms, legs and feet, and focus of attention.
 
 \subsection{Evaluation task}
@@ -277,7 +277,9 @@ single checkpoint.}
 \label{sec:protocol}
 The ego-based experiments fine-tune the released eight-second CamFormer checkpoint for 20 epochs. They use AdamW, a
 learning rate of $10^{-4}$, and batch size 1,024. Training samples context windows of up to eight seconds, while
-standard Ego-Exo4D evaluation uses a four-second window. The third-person specialist retains the original exo
+standard Ego-Exo4D evaluation uses a four-second window. Standard ego fine-tuning was retrained for each experiment
+on that experiment's code revision, so its three-seed mean differs slightly between tables (45.01, 44.99 and 44.93)
+although the settings are the same. The third-person specialist retains the original exo
 configuration.
 
 Each main setup uses three training seeds, which vary the randomness of training. The gaze experiment stops after
@@ -410,18 +412,14 @@ questions constructed from training recordings. GT must outperform both the no-g
 control by at least one percentage point. Its gains are 0.60 and 0.84 points, respectively, so additional seeds are
 not run. This is a computational-budget decision, not evidence that gaze has no effect.
 
-The single-seed models are subsequently evaluated on the benchmark. GT scores 0.72 points above the no-gaze baseline
-on procedural questions, but the interval of $-$0.39 to +1.84 includes zero. All four procedural comparison
-intervals include zero, and these intervals reflect test-recording uncertainty rather than variability across
+The single-seed models are subsequently evaluated on the benchmark (Table~\ref{tab:gaze}). GT scores 0.72 points above the no-gaze baseline
+on procedural questions, but the interval of $-$0.39 to +1.84 includes zero. With a frozen encoder, GF
+scores 0.08 points above its donor control ($-$0.51 to +0.66). All four procedural intervals include zero, and these intervals reflect test-recording uncertainty rather than variability across
 retraining runs.
 
 The result also depends on input preparation. Temporal alignment between gaze and poses was not verified, so the
 measurements may not describe precisely the same moments. In addition, the donor controls differ from real gaze in
 recording source and validity rates.
-
-The conclusion is therefore limited to the implemented configuration: adding gaze as aligned here provides no
-confirmed procedural improvement. Verified alignment and repeated training would be required for a stronger
-conclusion.
 
 \begin{table}[t]
 \centering\small
@@ -472,20 +470,20 @@ drift. Moreover, the augmented model is tested on the same noise family used in 
 
 One possible explanation for the baseline's tolerance is that the model relies on the larger shape of the path over
 seconds, such as crossing a room or bending towards a counter, more than on frame-to-frame detail, and that
-independent jitter averages out over a clip. We do not directly test this mechanism. Smooth drift would provide a
-useful follow-up because it changes the trajectory's structure over time rather than perturbing each frame
-independently.
+independent jitter averages out over a clip. We do not directly test this mechanism.
 
 \section{Conclusions}
-A camera's path alone says a lot about what its wearer is doing, and CamFormer held up better than we expected.
+From a camera's path alone, CamFormer picks the right description 44.81\% of the time against 20\% by chance. Our
+evaluation reproduces that figure.
 
 The one change that clearly helped was to train the way the test asks: against wrong answers from the same
-recording, with a loss that makes them count. That raised procedural accuracy by 3.5 points, in every seed, and
+recording, with a loss that makes them count. That raised procedural accuracy by 3.55 points, in every seed, and
 neither the grouping nor the verb rule did it on its own. We would not claim more than that. Text-to-motion and
 Nymeria did not move, and the design was shaped partly by test scores we had already seen.
 
-The other three experiments did not give us a better model, but each told us something. One model can serve
-first-person video without loss, while on third-person video our 1,000-question test is too small to say. Gaze, as
+The other three experiments gave more limited answers. One joint model matches the first-person specialist within
+our margin; on third-person video it scored 3.20 points lower, and our 1,000-question test is too small to settle
+whether that gap is real. Gaze, as
 we aligned it and with one seed, showed no gain. And centimetre-level jitter barely moves the accuracy, so
 training against it has little to fix.
 
@@ -498,4 +496,24 @@ served, before us, to pick the released checkpoint.
 \bibliographystyle{ieeenat_fullname}
 \bibliography{refs}
 }
+\newpage
+\appendix
+\section{Additional table}
+\begin{table}[!h]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccc}
+\toprule
+Setup (one seed) & Procedural & Physical & Overall \\
+\midrule
+G0: no gaze & 33.35 & 51.44 & 44.74 \\
+GT: real gaze & 34.07 & 52.18 & 45.47 \\
+GT-shuf: donor gaze & 33.23 & 51.14 & 44.51 \\
+GF: real gaze, frozen & 33.54 & 51.84 & 45.06 \\
+GF-shuf: donor, frozen & 33.46 & 51.23 & 44.65 \\
+\bottomrule
+\end{tabular}
+\caption{Motion-to-text accuracy (\%) on Ego-Exo4D with eye gaze.}
+\label{tab:gaze}
+\end{table}
 \end{document}
