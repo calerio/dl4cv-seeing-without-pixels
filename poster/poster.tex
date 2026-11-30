@@ -1,0 +1,118 @@
+% !TEX program = xelatex
+% Build: xelatex poster.tex, twice (needs the qrcode package). On Overleaf set the compiler to XeLaTeX.
+% CamFormer poster, 85 x 120 cm at real size: 1 pt here is 1 pt on paper (28 pt is about 1 cm).
+% Coordinates: points from the top-left corner. Three columns: x = 110, 856, 1602, each 697 wide.
+\documentclass{article}
+\usepackage[paperwidth=85cm,paperheight=120cm,margin=0cm]{geometry}
+\usepackage{tikz}\usetikzlibrary{arrows.meta}
+\usepackage{fontspec,qrcode,amsmath}
+\usepackage[hidelinks]{hyperref}
+\pagestyle{empty}\setlength{\parindent}{0pt}
+\setmainfont{Inter_28pt}[Path=fonts/,Extension=.ttf,UprightFont=*-Regular,BoldFont=*-Bold]
+\hyphenpenalty=10000\exhyphenpenalty=10000
+\definecolor{ink}{HTML}{17212B}\definecolor{mute}{HTML}{44515E}\definecolor{hair}{HTML}{C9D2DA}
+\definecolor{blue}{HTML}{003DA5}\definecolor{pale}{HTML}{E6EDF8}\definecolor{acc}{HTML}{C4510A}\definecolor{grey}{HTML}{7C8996}
+\newcommand{\fs}[1]{\fontsize{#1}{\fpeval{1.28*#1}}\selectfont}
+% \T{x}{y}{width}{size}{colour}{text}: block, top-left. \B{x}{y}{size}{colour}{text}: one line, baseline. \R: same, right-aligned. \C: centred.
+\newcommand{\T}[6]{\node[anchor=north west,inner sep=0,text width=#3pt,align=flush left,text=#5,font=\fs{#4}] at (#1,#2) {#6};}
+\newcommand{\B}[5]{\node[anchor=base west,inner sep=0,text=#4,font=\fs{#3}] at (#1,#2) {#5};}
+\newcommand{\R}[5]{\node[anchor=base east,inner sep=0,text=#4,font=\fs{#3}] at (#1,#2) {#5};}
+\newcommand{\C}[5]{\node[inner sep=0,align=center,text=#4,font=\fs{#3}] at (#1,#2) {#5};}
+\newcommand{\HD}[2]{\draw[hair,line width=3pt] (110,#1)--(2299,#1);\B{110}{\fpeval{#1+84}}{64}{blue}{\bfseries #2}}
+\tikzset{ar/.style={mute,line width=5pt,-{Latex[length=24pt,width=22pt]}},bx/.style={draw=blue,line width=3pt,fill=pale,rounded corners=8pt}}
+\begin{document}
+\begin{tikzpicture}[remember picture,overlay,x=1pt,y=-1pt]
+\begin{scope}[shift={(current page.north west)}]
+% ===== HEADER
+\B{110}{130}{36}{mute}{\bfseries Bocconi University}
+\R{2299}{130}{36}{mute}{20600 Deep Learning for Computer Vision}
+\B{110}{302}{164}{blue}{\bfseries What a Camera's Path}
+\B{110}{464}{164}{blue}{\bfseries Knows About Activity}
+\B{110}{552}{42}{ink}{Juan Ignacio Arguello, Valerio Costa, Facundo Lucero}
+\R{2299}{552}{42}{mute}{Reproducing and extending CamFormer}
+% ===== PATHS, all at 2.3 pt per cm, 3 pixels per pt
+\node[anchor=north west,inner sep=0] at (110,575) {\includegraphics[width=2110pt]{paths.png}};
+\R{2299}{1003}{32}{mute}{25\char"00D7}
+\C{458}{1058}{44}{ink}{\bfseries Cooking}
+\C{1204}{1058}{44}{ink}{\bfseries Dancing}
+\C{2000}{1058}{44}{ink}{\bfseries Playing the violin}
+\draw[ink,line width=5pt] (110,1122)--++(115,0);
+\B{250}{1133}{32}{mute}{50 cm. Three real head paths from above, first 30 seconds, same scale. Ring: start. Dot: end.}
+% ===== QUESTION / REPRODUCTION / RESULT
+\draw[hair,line width=3pt] (110,1185)--(2299,1185);
+\B{110}{1255}{48}{ink}{\bfseries Can movement reveal}
+\B{110}{1315}{48}{ink}{\bfseries the action?}
+\T{110}{1350}{640}{36}{mute}{The model gets a camera's position and direction, plus gravity. Never an image.}
+\B{856}{1255}{48}{ink}{\bfseries Main result reproduced}
+\B{856}{1380}{110}{ink}{\bfseries 44.81\%}
+\B{856}{1450}{36}{mute}{Released weights. Published: 44.8\%.}
+\B{1602}{1255}{48}{acc}{\bfseries Our training helps}
+\B{1602}{1380}{110}{acc}{\bfseries +3.55}\B{1920}{1380}{48}{acc}{\bfseries points}
+\B{1602}{1450}{28}{mute}{vs standard fine-tuning (cooking, repair, health)}
+\B{1602}{1498}{32}{mute}{95\% interval +2.37 to +4.83}
+% ===== PIPELINE
+\HD{1540}{How a path is matched to a sentence}
+\B{110}{1746}{42}{ink}{\bfseries Path}
+\B{110}{2002}{42}{ink}{\bfseries Text}
+\foreach \i in {0,...,8}{\draw[bx] (262+\i*44,1675) rectangle ++(32,115);}
+\C{454}{1846}{32}{mute}{one token per pose,\\plus one for gravity}
+\draw[ar] (670,1732)--(740,1732);
+\draw[bx] (760,1662) rectangle (1140,1802);\C{950}{1732}{38}{ink}{\textbf{Transformer}\\4 layers}
+\C{950}{1836}{32}{mute}{every moment sees the others}
+\draw[ar] (1160,1732)--(1230,1732);
+\foreach \i in {0,...,8}{\draw[bx] (1255+\i*44,1675) rectangle ++(32,115);}
+\foreach \i in {3,4,5}{\fill[blue,rounded corners=8pt] (1255+\i*44,1675) rectangle ++(32,115);}
+\C{1447}{1846}{32}{mute}{average only the\\action (dark blue)}
+\draw[ar] (1660,1732)--(1730,1732);
+\fill[blue,rounded corners=8pt] (1750,1697) rectangle (1930,1767);\C{1840}{1732}{34}{white}{\bfseries 1 vector}
+\draw[bx] (110,2022) rectangle (660,2080);\C{385}{2051}{28}{ink}{``wipes the skillet with the kitchen towel''}
+\draw[bx] (110,2092) rectangle (660,2150);\C{385}{2121}{28}{ink}{``places the jar of salt in the \ldots\ cabinet''}
+\B{250}{2002}{32}{mute}{2 of 5 real test captions}
+\draw[ar] (670,2068)--(740,2068);
+\draw[bx] (760,1998) rectangle (1140,2138);\C{950}{2068}{38}{ink}{\textbf{CLIP}\\kept frozen}
+\draw[ar] (1160,2068)--(1730,2068);
+\foreach \i in {0,...,4}{\draw[bx] (1750,1993+\i*31) rectangle ++(180,25);}
+\C{1840}{1968}{34}{ink}{\bfseries 5 vectors}
+\draw[ar] (1950,1732)--(2120,1732)--(2120,1822);\draw[ar] (1950,2068)--(2120,2068)--(2120,1982);
+\draw[draw=blue,line width=5pt,fill=white,rounded corners=10pt] (1975,1832) rectangle (2299,1972);
+\C{2137}{1902}{38}{ink}{\textbf{Most similar}\\caption wins}
+% ===== EXPERIMENT 1
+\HD{2195}{Train against wrong answers from the same recording}
+\T{110}{2318}{690}{36}{ink}{In the test, all five captions come from one recording. Our extra loss practises that.}
+\B{110}{2502}{32}{mute}{Clip: \textbf{``wipes the skillet''}}
+\foreach \y/\c/\a/\b in {2558/acc/wipes the skillet/pull together,2614/blue/places the jar/push apart,2670/grey/wipes the table/left out (same verb)}{
+ \fill[\c,rounded corners=6pt] (110,\y-28) rectangle ++(36,36);
+ \B{166}{\y}{32}{ink}{\a}\B{450}{\y}{32}{ink}{\bfseries\b}}
+\B{110}{2752}{44}{ink}{\bfseries L\textsubscript{total} = L\textsubscript{batch} + L\textsubscript{same recording}}
+\B{856}{2348}{36}{ink}{\bfseries Accuracy on cooking, repair, health (\%)}
+\R{2299}{2348}{30}{mute}{Large dot: mean of 3 runs. Small dots: each run.}
+\foreach \v in {32,34,36,38}{\pgfmathsetmacro\x{1440+(\v-32)*115}\draw[hair,line width=2pt] (\x,2385)--(\x,2680);\C{\x}{2702}{30}{mute}{\v}}
+\foreach \y/\l/\m/\p/\q/\r/\c in {2425/Standard fine-tuning/33.36/33.27/33.61/33.19/mute,2497/~~+ verb mask/33.41/33.50/33.57/33.16/mute,2569/~~+ grouping by recording/33.73/33.96/34.11/33.12/mute,2641/~~+ new loss/36.91/37.09/36.44/37.20/acc}{
+ \B{856}{\y+12}{36}{ink}{\l}
+ \foreach \v in {\p,\q,\r}{\fill[\c!45] (1440+\v*115-3680,\y) circle (11pt);}
+ \fill[\c] (1440+\m*115-3680,\y) circle (18pt);
+ \R{2299}{\y+14}{42}{\c}{\bfseries \m}}
+\B{856}{2752}{36}{acc}{\textbf{The new loss adds +3.18 over grouping} (95\% interval +1.95 to +4.49)}
+% ===== OTHER
+\HD{2800}{What else we tried}
+\T{110}{2915}{697}{38}{ink}{\bfseries One model matches the\\first-person specialist}
+\R{590}{3048}{30}{mute}{Joint}\R{800}{3048}{30}{mute}{Specialist}
+\foreach \y/\l/\a/\b in {3092/First-person (\%)/45.02/44.99,3136/Third-person (\%)/43.33/46.53}{
+ \B{110}{\y}{34}{ink}{\l}\R{590}{\y}{34}{blue}{\bfseries\a}\R{800}{\y}{34}{ink}{\b}}
+\B{110}{3180}{28}{mute}{Third-person gap: {\char"2212}3.20 ({\char"2212}6.49 to +0.20), unresolved}
+\T{856}{2915}{697}{38}{ink}{\bfseries Eye gaze:\\no confirmed gain}
+\B{856}{3092}{34}{ink}{+0.72 points ({\char"2212}0.39 to +1.84)}
+\T{856}{3112}{697}{28}{mute}{Cooking, repair, health; vs no gaze; one run.\\Gaze alignment not verified.}
+\T{1602}{2915}{697}{38}{ink}{\bfseries Position noise: little change up to 1 cm, about 5 points lost at 5 cm}
+\foreach \v in {40,42,44}{\draw[hair,line width=2pt] (1660,3040+18*44-18*\v)--(2080,3040+18*44-18*\v);\C{1625}{3040+18*44-18*\v}{28}{mute}{\v}}
+\foreach \x in {0,1,2,5}{\C{1660+\x*84}{3140}{28}{mute}{\x}}
+\draw[mute,line width=5pt,dash pattern=on 14pt off 9pt] (1660,3023.3)--(1702,3025.6)--(1744,3023.6)--(1828,3035)--(2080,3117.2);
+\draw[blue,line width=5pt] (1660,3024)--(1702,3023.6)--(1744,3022.9)--(1828,3027.4)--(2080,3114);
+\B{2090}{3050}{28}{blue}{\bfseries Noise training}\B{2090}{3092}{28}{mute}{\bfseries Clean training}
+\B{1660}{3188}{28}{mute}{noise per coordinate (cm), overall accuracy (\%)}
+% ===== FOOTER
+\draw[hair,line width=3pt] (110,3212)--(2299,3212);
+\T{110}{3230}{2000}{26}{mute}{\textbf{Data.} Ego-Exo4D: 159,186 training pairs, 7,079 questions. DynPose-100K: 88,151 pairs, 1,000 questions. Reverse task (caption to path) and Nymeria: no measurable gain. Ranges in brackets: 95\% intervals. Chance: 20\%. The new loss mirrors the test format; its design followed an earlier test result. \textbf{References.} Xue et al., Seeing without Pixels, 2026; Radford et al., CLIP, 2021; Grauman et al., Ego-Exo4D, 2024; Rockwell et al., DynPose-100K, 2025; Ma et al., Nymeria, 2024.}
+\node[anchor=north east,inner sep=0] at (2299,3230) {\color{ink}\qrcode[height=110pt,level=M]{https://github.com/calerio/dl4cv-seeing-without-pixels}};
+\end{scope}\end{tikzpicture}
+\end{document}
