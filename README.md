@@ -4,7 +4,7 @@ Juan Ignacio Arguello, Valerio Costa, Facundo Lucero
 
 Group project for 20600 Deep Learning for Computer Vision, Bocconi University, 2026-27
 
-[Report (PDF)](report/main.pdf) | [Original paper](https://arxiv.org/abs/2511.21681) | [Original code](https://github.com/google-deepmind/seeing_without_pixels) | [Results](results/)
+[Report (PDF)](report/main.pdf) | [Poster (PDF)](poster/poster.pdf) | [Original paper](https://arxiv.org/abs/2511.21681) | [Original code](https://github.com/google-deepmind/seeing_without_pixels) | [Results](results/)
 
 ---
 
@@ -62,9 +62,9 @@ conda env create -f environment.yml
 conda activate camformer
 ```
 
-Camera trajectories, checkpoints and precomputed features come from the authors' release (see
-[`src/camformer/DATA.md`](src/camformer/DATA.md)). Eye gaze and annotations come from Ego-Exo4D under its own
-licence and are not redistributed here. Where the data sits and how it was fetched: [`data/README.md`](data/README.md).
+No pose, gaze or annotation data is included: to rerun anything, download it yourself. Camera trajectories, checkpoints and
+precomputed features come from the authors' release (see [`src/camformer/DATA.md`](src/camformer/DATA.md)). Eye gaze
+and annotations need your own Ego-Exo4D licence. Sources and expected folders: [`data/README.md`](data/README.md).
 
 ## Reproducing the numbers
 
@@ -92,6 +92,7 @@ results/         one file per experiment: tables, commands, runs, job ids, code 
 docs/            design of each experiment, written before its runs, and the decisions log
 data/            where the data comes from (the data itself is not in git)
 report/          LaTeX source and PDF of the report (CVPR 2026 template)
+poster/          LaTeX source and PDF of the poster
 ```
 
 How the team worked on the code: [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`REVIEW.md`](REVIEW.md). Dates and

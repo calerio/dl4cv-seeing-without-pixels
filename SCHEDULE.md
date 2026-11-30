@@ -24,7 +24,7 @@ extra seeds, spare time and writing. The original latest dates are in brackets.
 | [x] 6 Nov (follow-ups to experiment 1; experiment 2 run again, D6) | Wed 18 Nov | Extra seeds and any follow-up runs the results call for | Spare time if an experiment needs a second attempt |
 | [x] 14 Nov | Wed 18 Nov | Experiment 4: position-noise robustness (`docs/position_noise.md`); clean baseline A retrained alongside the noisy runs N, seeds 0-2 | Must finish before the no-new-runs date; nothing is queued until the noise level is recorded in `docs/decisions.md` |
 | [x] 16 Nov | Sun 8 Nov | First drafts of the report sections, split across the team | Writing starts while experiments still run |
-| [ ] | Tue 24 Nov | No new runs from 18 Nov: tables, report and slides; slides ready Fri 20 Nov for a practice run | Leaves six days before the presentation |
+| [x] 24 Nov | Tue 24 Nov | No new runs from 18 Nov: tables, report and slides; slides ready Fri 20 Nov for a practice run | Leaves six days before the presentation |
 | [x] 30 Nov | Fri 27 Nov | Poster ready | Four days before the poster session |
 
 ## Rules of thumb

@@ -1,6 +1,6 @@
 # What is in the Ego-Exo4D annotations download
 
-Checked on the HPC on 13 Oct 2026 (`~/dl4cv/data/egoexo4d/annotations/`, 11 GB).
+Checked on 13 Oct 2026 (expected path `~/dl4cv/data/egoexo4d/annotations/`, 11 GB).
 
 Annotations are the labels attached to the videos: text and numbers describing what happens in each take. There is no video in them. They are what our experiments are scored against. The downloader fetches the labels for every benchmark of the dataset as one block, so most of the 11 GB is for tasks we do not do.
 
@@ -15,9 +15,6 @@ Annotations are the labels attached to the videos: text and numbers describing w
 | `procedure_understanding_*`, `splits.json` | small | Step-ordering labels and the official train/val/test split | Splits yes |
 
 The files we actually use come to roughly 200 MB.
-
-## If storage gets tight
-Delete `relations_*` (2 GB) and `ego_pose/*/body` and `ego_pose/*/hand` (about 3 GB) first. Do not delete anything before the gaze check is done: the download keys expire on 21 Oct 2026 and nothing can be fetched again after that.
 
 ## Next to the annotations
 - `~/dl4cv/data/egoexo4d/takes/<take>/eye_gaze/`: gaze for 4,990 takes (3.1 GB). Each take has `general_eye_gaze.csv`, `personalized_eye_gaze.csv`, their `_2d` versions and `summary.json`.
