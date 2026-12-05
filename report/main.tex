@@ -30,7 +30,7 @@ among five descriptions, where chance is 20\%). We then investigate four extensi
 checkpoint and compared with a matched baseline. Emphasising confusing actions from the same recording, through
 grouped batches and an extra loss term, raises accuracy on procedural activities from 33.4\% to 36.9\%, while
 grouping examples alone provides no measurable benefit. Training one model on first- and third-person trajectories
-preserves first-person performance; on third-person data it trails the specialist by 3.2 points, a gap our
+preserves first-person performance; on third-person data it trails the third-person specialist by 3.2 points, a gap our
 1,000-question test cannot resolve. Eye gaze provides no confirmed improvement in the tested configuration, and the
 model's accuracy changes by less than 0.2 points under per-frame position noise of up to 1\,cm, while training with such noise adds no
 measurable benefit.
@@ -39,7 +39,7 @@ Code: \url{https://github.com/calerio/dl4cv-seeing-without-pixels}.
 
 \section{Introduction}
 How a camera moves says something about what its wearer is doing. A person walking across a room, bending over a
-bicycle, or jumping towards a basketball hoop produces different patterns of position and orientation (Fig.~\ref{fig:paths}). CamFormer
+bicycle, or jumping towards a basketball hoop produces different patterns of position and orientation; Fig.~\ref{fig:paths} shows three recorded examples. CamFormer
 exploits this relationship by learning to match a camera's trajectory, the sequence of its positions and
 orientations over time, to a written action description, without processing the video frames
 \cite{xue2026seeing}. It is a small Transformer (about 0.6\,M parameters\footnote{598,144 in the released
@@ -57,8 +57,8 @@ examples, not averages.}
 
 Not every activity is equally easy to read from a path. Large body movements may set physical activities apart, but
 different steps in cooking or repair can produce similar head movements, and the authors report far lower accuracy on
-these procedural activities (Sec.~3.3 of their supplement). In our first experiment we change what the model is trained
-against: it must tell apart actions from the same recording, where standard training draws its alternatives mainly
+these procedural activities (Sec.~3.3 of their supplement). In our first experiment we change the negatives, the wrong answers the model is trained
+against: it must tell apart actions from the same recording, whereas standard training draws its negatives mainly
 from unrelated recordings.
 
 The same difficulty motivates our gaze experiment. Eye gaze measures where the wearer is looking relative to their
@@ -104,7 +104,7 @@ A head-mounted camera moves with the person doing the activity; a camera filming
 the operator chooses. The same action can therefore leave very different paths.
 
 Ego-Exo \cite{li2021egoexo} transfers video features from third-person to first-person video, and Ego-Exo4D
-\cite{grauman2024egoexo4d} films the same activities from both sides. We ask the question for trajectories: can one
+\cite{grauman2024egoexo4d} films the same activities from both viewpoints. We ask the same question of trajectories: can one
 model handle both, when the two datasets also differ in where the poses come from, their scale and their frame
 rate?
 
@@ -112,7 +112,7 @@ rate?
 Camera orientation follows the head, not the eyes. Li et al.\ jointly model gaze and
 actions in first-person video and report benefits for recognition \cite{li2018eye}.
 
-We add gaze to CamFormer, where we expect it to matter most for procedural activities with small head movements. Whether it helps depends on what the signal contains
+We add gaze to CamFormer, expecting it to matter most for procedural activities with small head movements. Whether it helps depends on what the signal contains
 and on its alignment with the trajectory.
 
 \subsection{Robustness to measurement errors}
@@ -122,7 +122,7 @@ Dietterich evaluate robustness across predefined corruption types and severity l
 augmentation, with mixed results: per-frame jitter did not help a wrist-sensor classifier \cite{um2017augmentation}
 and hurt pose estimation from body-worn sensors \cite{wu2025moda}.
 
-Like them, we evaluate several noise strengths. Unlike them, we test on the same noise family we train with:
+Like Hendrycks and Dietterich, we evaluate several noise strengths. Unlike them, we test on the same noise family we train with:
 independent errors in camera positions. Our experiment measures sensitivity to this known noise, and says nothing about
 real tracking failures.
 
@@ -136,16 +136,16 @@ its poses relative to the window's middle pose. This removes the recording's arb
 orientation and keeps the movement within the window.
 
 Relative rotations are converted into a six-dimensional representation. Each moment consequently has nine pose
-features: three for translation and six for rotation. For first-person data, a gravity vector also
+features: three for position and six for rotation. For first-person data, a gravity vector also
 gives the direction of world-down in the reference camera frame.
 
 The model projects each nine-dimensional pose into a 128-dimensional token, a vector representing one moment.
-Gravity is projected separately and added as a token at the beginning of the sequence. Positional encodings
+Gravity is projected separately and prepended to the sequence as an extra token. Positional encodings
 identify temporal order.
 
 Four Transformer layers with four attention heads combine information across moments through self-attention.
 
-The resulting frame representations are projected into 512 dimensions. Their average over the labelled action
+The resulting per-moment representations are projected into 512 dimensions. Their average over the labelled action
 interval forms the motion embedding, a vector summarising the action. Attention sees the
 whole window; the average covers only the action.
 
@@ -170,7 +170,7 @@ penalises both directions when an incorrect pair scores too highly:
 +\log\frac{e^{s_{ii}}}{\sum_{j\in\mathcal{N}_i}e^{s_{ji}}}\Big].
 \label{eq:batch}
 \end{equation}
-Here, $\mathcal{N}_i$ includes the correct pair and the eligible alternatives. In the original setup, it contains
+Here, $\mathcal{N}_i$ contains $i$ itself and the indices of the eligible alternatives. In the original setup, it contains
 the whole batch. Our verb mask excludes other examples whose captions share the same main action verb, so that two
 clips of ``cuts the onion'' are not pushed apart.
 
@@ -184,7 +184,7 @@ contribute to this term. The objective becomes
 \begin{equation}
 \mathcal{L} = \mathcal{L}_{\text{batch}} + \lambda\,\mathcal{L}_{\text{rec}}, \qquad \lambda = 1.
 \end{equation}
-The new term keeps same-recording negatives from being outnumbered by unrelated clips.
+The new term gives same-recording negatives a loss of their own, so unrelated clips in the batch cannot swamp them.
 
 \subsection{Incorporating viewpoint and gaze}
 The joint model optionally receives a learned domain embedding identifying a trajectory as first- or third-person.
@@ -201,15 +201,15 @@ The robustness experiment perturbs raw positions before computing relative poses
 \begin{equation}
 \tilde{p}_t = p_t + \epsilon_t, \qquad \epsilon_t\sim\mathcal{N}(0,\sigma^2 I_3).
 \end{equation}
-Errors are independent across frames and coordinates, and we leave rotations unchanged. At test time all models see
-the same noise draws.
+Errors are independent across frames and coordinates, and we leave rotations unchanged. At test time each clip receives
+the same noise draw for every model.
 
 \begin{table}[t]
 \centering\small
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{lccc}
 \toprule
-Dataset & Pose source & Train pairs & Test qs. \\
+Dataset & Pose source & Train pairs & Test questions \\
 \midrule
 Ego-Exo4D & Aria glasses & 159,186 & 7,079 \\
 DynPose-100K & ViPE estimates & 88,151 & 1,000 \\
@@ -230,8 +230,8 @@ Our first-person experiments use Ego-Exo4D trajectories recorded with Aria glass
 cooking, bike repair, and health procedures (a COVID rapid test or CPR).
 
 The original authors resample camera poses to 20 measurements per second. Each training example associates a
-trajectory window with a narration, giving 159,186 pairs. Procedural activities comprise cooking, repair, and
-health, while the remaining categories form the physical split.
+trajectory window with a narration, giving 159,186 pairs. The procedural split comprises cooking, bike repair, and
+health; the remaining categories form the physical split.
 
 The evaluation contains 7,079 five-choice questions (2,621 procedural, 4,458 physical) from 671 recordings. A
 recording is one captured activity session and can supply multiple trajectory clips and captions. The benchmark
@@ -283,22 +283,22 @@ single checkpoint.}
 \label{sec:protocol}
 The ego-based experiments fine-tune the released eight-second CamFormer checkpoint for 20 epochs. They use AdamW, a
 learning rate of $10^{-4}$, and batch size 1,024. Training samples context windows of up to eight seconds, while
-standard Ego-Exo4D evaluation uses a four-second window. Standard ego fine-tuning was retrained for each experiment on newer code with the same settings, and its three-seed mean
+standard Ego-Exo4D evaluation uses a four-second window. Standard ego fine-tuning was retrained for each experiment, as our code evolved, with the same settings, and its three-seed mean
 differs slightly between tables (45.01, 44.99 and 44.93). The third-person specialist retains the original exo
 configuration.
 
-Each main setup uses three training seeds, which vary the randomness of training. The gaze experiment stops after
-one seed because its predefined pilot criterion is not met. We compare frozen-encoder gaze with the released
+Each main setup uses three training seeds, which vary the randomness of training. The gaze experiment stopped after
+one seed because it did not meet a criterion fixed before its pilot run. Its frozen-encoder gaze model is compared with the released
 checkpoint and a matching frozen control.
 
 We report accuracy differences in percentage points with 95\% intervals from a paired two-level bootstrap with
 10,000 resamples. Each resample draws the training seeds of each setup with replacement, then the test recordings
 with replacement, jointly for both setups so that the same test questions are compared. Recordings rather than
-questions are resampled because questions from one recording are correlated. With three seeds the seed level of
-this interval is rough, so we also quote per-seed results where a claim rests on them. We describe an improvement
+questions are resampled because questions from one recording are correlated. With only three seeds the seed-level part of
+this interval is coarse, so we also quote per-seed results where a claim rests on them. We describe an improvement
 as unresolved when its interval includes zero; this does not establish that the effect is absent.
 
-Two limits apply to model selection and to how we developed the experiments. First, the original
+Two limitations apply, one from model selection and one from how the experiments were developed. First, the original
 authors selected the released checkpoints using validation loss, while the Ego-Exo4D benchmark questions come from
 those validation recordings. These recordings were not used to update the original model's weights, but they
 influenced which checkpoint was released. Our experiments inherit that selection history. We evaluate our own
@@ -308,7 +308,7 @@ independent of the starting model's selection.
 Second, some experimental decisions followed earlier test results. Each comparison's reporting rule was written
 before its result was read, with two exceptions. The hard-negative design followed an earlier test score, and its
 reporting rule was written after seed 0's result (Section~\ref{sec:hn}). The joint-model experiment was rerun after
-correcting frame-rate handling, a decision taken after the first round's results were known, although it retains
+correcting frame-rate handling, a decision taken after the first round's results were known; the rerun kept
 the reporting rule fixed before any run (Section~\ref{sec:egoexo}). These decisions are documented in our repository
 and qualify the strength of the resulting claims.
 
@@ -346,7 +346,7 @@ camera wearer): same recording, different actions.
 We add more same-recording alternatives by grouping eight clips from each recording, separated by at least four seconds within
 the group (two groups from one recording can land in the same batch). We then add the within-recording loss
 described in Section~\ref{sec:loss}. To identify which change matters, we compare the complete setup, B$'$, with
-standard fine-tuning (A) and with controls for verb masking (C) and grouping (G), Table~\ref{tab:hn}.
+standard fine-tuning (A) and with controls for verb masking (C) and grouping (G) (Table~\ref{tab:hn}).
 
 The complete setup improves procedural accuracy by 3.55 points over standard fine-tuning, with a 95\% interval of
 +2.37 to +4.83. We see the gain in all three seeds (Fig.~\ref{fig:hn}: 37.09, 36.44 and 37.20 against 33.27, 33.61 and 33.19).
@@ -355,8 +355,8 @@ come at its expense.
 
 The controls show why the additional loss matters. Verb masking alone does not measurably improve overall accuracy
 (C$-$A: +0.11, $-$0.57 to +0.74). Grouping with the mask does not
-measurably beat masking alone on procedural questions: we find +0.32 points, with an interval of $-$0.60 to +1.23. Adding the
-within-recording loss to grouping improves procedural accuracy by 3.18 points, with an interval of +1.95
+measurably beat masking alone on procedural questions (G$-$C: +0.32, $-$0.60 to +1.23). Adding the
+within-recording loss to grouping (B$'-$G) improves procedural accuracy by 3.18 points, with an interval of +1.95
 to +4.49.
 
 Diagnostics support this interpretation. Even in grouped batches, same-recording negatives account for less than
@@ -396,16 +396,16 @@ specialists. A further control, E$\to$X, starts from the ego checkpoint but trai
 
 An initial experiment assumed all exo clips were recorded at 30 frames per second. Judging from the number of poses
 per clip, approximately one-third instead had 24 or 25 frames per second. We corrected this handling and retrained
-all setups; Table~\ref{tab:egoexo} reports the corrected runs. None of the differences between the two rounds was
-resolved.
+all setups; Table~\ref{tab:egoexo} reports the corrected runs. No setup's accuracy changed by a resolved amount between the initial and
+corrected runs.
 
-The joint model keeps first-person accuracy within the margin we set before the runs. U1 differs from the
+The joint model with a domain embedding, U1, keeps first-person accuracy within the margin we set before the runs. U1 differs from the
 ego specialist by +0.03 points, with an interval of $-$0.61 to +0.68, inside the $\pm$1.5-point margin.
 
 The third-person result is less clear. U1 scores 3.20 points below the exo specialist, but its interval
 extends from $-$6.49 to +0.20. This neither satisfies the predefined $\pm$3-point equivalence margin nor establishes
 a definite degradation. An interval based on the three seed means is wider still, from $-$8.47 to +2.07. With only
-1,000 exo questions and seed-to-seed swings of up to four points (U1: 41.7 to 45.8), this test cannot resolve
+1,000 exo questions and seed-to-seed swings of about four points (U1: 41.7 to 45.8), this test cannot resolve
 differences of this size. The domain embedding does not measurably improve on U0 (U1$-$U0 on exo:
 $-$0.53, $-$3.61 to +2.78).
 
@@ -441,7 +441,7 @@ We test two setups. In GF, we freeze the released encoder and train only the gaz
 In GT, we fine-tune the whole model. Each has a control that gets gaze from another moment or person, meant to separate
 what gaze says about the action from the effect of an extra input.
 
-Before extending the experiment to three seeds, we apply a predefined pilot criterion to 5,000 same-recording
+To decide whether to extend the experiment to three seeds, we apply a predefined pilot criterion to 5,000 same-recording
 questions constructed from training recordings. GT must outperform both the no-gaze model and its donor-gaze
 control by at least one percentage point. Its gains are 0.60 and 0.84 points, respectively, so additional seeds are
 not run. This is a computational-budget decision, not evidence that gaze has no effect.
@@ -481,7 +481,7 @@ whose median frame-to-frame movement ranged from 0.21\,cm (a person standing at 
 \cite{engel2023aria}, but that is a whole-trajectory error, not per-frame noise.
 
 Even small per-frame errors can substantially alter differences between consecutive positions. With independent
-noise of standard deviation $\sigma$, the three-dimensional root-mean-square step error is $\sqrt{6}\,\sigma$. At
+noise of standard deviation $\sigma$ per coordinate, the three-dimensional root-mean-square step error is $\sqrt{6}\,\sigma$. At
 the training strength, this is approximately 1.2\,cm.
 
 Both models are evaluated on clean inputs and noise strengths of 0.5, 1, 2, and 5\,cm per coordinate
@@ -493,7 +493,7 @@ with an interval of $-$0.08 to +0.51. Two additional noise draws give the same q
 excludes gains above 0.51 points. The clean-input difference is $-$0.03 points,
 with an interval of $-$0.44 to +0.38, and is also unresolved.
 
-The clearer finding is how sensitive the baseline is. Without noise augmentation, accuracy changes by less than
+The clearer finding is how tolerant the baseline is. Without noise augmentation, accuracy changes by less than
 0.2 points up to 1\,cm and falls by less than one point at 2\,cm, although at 1\,cm the error on each step (about
 2.4\,cm) already exceeds the median step in 13 of the 20 sampled recordings. A larger decline, approximately five
 points, appears at 5\,cm.
@@ -506,23 +506,23 @@ seconds, such as crossing a room or bending towards a counter, more than on fram
 independent jitter averages out over a clip. We do not directly test this mechanism.
 
 \section{Conclusions}
-From a camera's path alone, CamFormer on Ego-Exo4D picks the right description 44.81\% of the time against 20\% by chance. Our
+From a camera's path alone, CamFormer on Ego-Exo4D picks the right description out of five 44.81\% of the time against 20\% by chance. Our
 evaluation reproduces that figure.
 
 The one change that clearly helped was to train the way the test asks: against wrong answers from the same
 recording, with a loss that makes them count. That raised procedural accuracy by 3.55 points, in every seed, and
-neither the grouping nor the verb rule did it on its own. We would not claim more than that. Text-to-motion and
-Nymeria did not move, and the design was shaped partly by test scores we had already seen.
+neither the grouping nor the verb rule did it on its own. We would not claim more than that. The gain did not carry over to text-to-motion retrieval or to
+Nymeria, and the design was shaped partly by test scores we had already seen.
 
 The other three experiments gave more limited answers. One joint model matches the first-person specialist within
-our margin; on third-person trajectories it scored 3.20 points lower, and our 1,000-question test is too small to settle
-whether that gap is real. Gaze, as we aligned it and with one seed, showed no confirmed gain. And centimetre-level jitter barely moves the accuracy, so
+our margin; on third-person trajectories it scored 3.20 points below the third-person specialist, and our 1,000-question third-person test is too small to settle
+whether that gap is real. Gaze, as we aligned it and with one seed, showed no confirmed gain. And jitter of up to 2\,cm per coordinate costs less than a point (about five at 5\,cm), so
 training against it has little to fix.
 
 Two follow-ups seem most useful: gaze with verified alignment and more seeds, and smooth drifting noise. If drift
 hurts the model where jitter did not, that would support our guess that it reads the shape of the path over seconds
-rather than its frame-to-frame detail. All of this holds for the published benchmark, whose test recordings also
-served, before us, to pick the released checkpoint.
+rather than its frame-to-frame detail. All of these results are on the published benchmark, whose test recordings had already
+been used to select the released checkpoint.
 
 \paragraph{Acknowledgements.} We used Claude Opus 5.5 (Anthropic) as a coding and writing assistant. We checked every
 experiment, number and claim in this report ourselves.
