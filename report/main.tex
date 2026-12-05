@@ -3,6 +3,7 @@
 \renewcommand{\ttdefault}{cmtt}
 \input{preamble}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{tikz}
 \definecolor{cvprblue}{rgb}{0.21,0.49,0.74}
 \usepackage[breaklinks,colorlinks,allcolors=cvprblue]{hyperref}
@@ -92,8 +93,8 @@ image should match its caption more closely than other captions in the training 
 What the model learns is influenced by how hard and how relevant those other captions are.
 
 Hard negatives are mismatched examples that resemble the correct answer and are therefore difficult to
-distinguish. Robinson et al.\ investigate their role in contrastive representation learning
-\cite{robinson2021hard}. In egocentric video, EgoNCE introduces nearby clips from the same recording as additional
+distinguish. Robinson et al.\ show that sampling harder negatives, without labels and with adjustable
+hardness, improves the representations learned by contrastive methods \cite{robinson2021hard}. In egocentric video, EgoNCE introduces nearby clips from the same recording as additional
 negatives and treats clips sharing a verb and a noun as positive pairs \cite{lin2022egovlp}.
 
 We follow the same idea but put the same-recording negatives in a separate loss. We also drop negatives that share
@@ -309,7 +310,7 @@ Second, some experimental decisions followed earlier test results. Each comparis
 before its result was read, with two exceptions. The hard-negative design followed an earlier test score, and its
 reporting rule was written after seed 0's result (Section~\ref{sec:hn}). The joint-model experiment was rerun after
 correcting frame-rate handling, a decision taken after the first round's results were known; the rerun kept
-the reporting rule fixed before any run (Section~\ref{sec:egoexo}). These decisions are documented in our repository
+the reporting rule fixed before any run (Section~\ref{sec:egoexo}). Appendix Table~\ref{tab:tests} lists every test with its rule. These decisions are documented in our repository
 and qualify the strength of the resulting claims.
 
 \subsection{Reproducing the released model}
@@ -524,11 +525,37 @@ hurts the model where jitter did not, that would support our guess that it reads
 rather than its frame-to-frame detail. All of these results are on the published benchmark, whose test recordings had already
 been used to select the released checkpoint.
 
-\paragraph{Acknowledgements.} We used Claude Opus 5.5 (Anthropic) as a coding and writing assistant. We checked every
-experiment, number and claim in this report ourselves.
+\paragraph{Acknowledgements.} We used Claude Opus 5.5 (Anthropic) as a coding and writing assistant.
 
+\clearpage
 {\small
 \bibliographystyle{ieeenat_fullname}
 \bibliography{refs}
 }
+
+\onecolumn
+\appendix
+\section{Details of the tests}
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{3.3cm}}
+\toprule
+Test & Comparison & Test set & Seeds & Decision rule & Outcome \\
+\midrule
+Reproduction & Released weights vs.\ paper & Ego-Exo4D, 7,079 qs.; DynPose-100K; Nymeria & -- & Match the paper's reported accuracy & 44.81 vs.\ 44.8; one mismatch (DynPose original poses, 39.2 vs.\ 36.2) \\
+Hard negatives & B$'$ vs.\ A (main); C$-$A, G$-$C, B$'-$G (controls) & Ego-Exo4D, procedural split & 3 & Written after seed 0 (Sec.~\ref{sec:protocol}) & +3.55 (+2.37 to +4.83); gain in all three seeds \\
+Ego+exo, first-person & U1 vs.\ S-ego & Ego-Exo4D, 7,079 qs. & 3 & Equivalent if interval within $\pm$1.5 points & +0.03 ($-$0.61 to +0.68): equivalent \\
+Ego+exo, third-person & U1 vs.\ S-exo & DynPose-100K, 1,000 qs. & 3 & Equivalent if interval within $\pm$3 points & $-$3.20 ($-$6.49 to +0.20): neither equivalent nor resolved \\
+Gaze, pilot & GT vs.\ G0 and GT-shuf & 5,000 same-recording qs.\ from training recordings & 1 & Continue only if GT beats both by $\geq$1 point & +0.60 and +0.84: stopped at one seed \\
+Gaze, benchmark & GT vs.\ G0; GF vs.\ GF-shuf (and two more) & Ego-Exo4D, procedural split & 1 & Report procedural intervals & All four intervals include zero \\
+Position noise & N vs.\ A, mean over 0.5, 1, 2, 5\,cm & Ego-Exo4D, 7,079 qs., three noise draws & 3 & Equal-weight average over noise levels & +0.21 ($-$0.08 to +0.51): unresolved \\
+\bottomrule
+\end{tabular}
+\caption{Each test in this report. Intervals are 95\%, from the paired two-level bootstrap over training seeds and
+test recordings (Sec.~\ref{sec:protocol}); ``unresolved'' means the interval includes zero. qs.: five-way
+questions.}
+\label{tab:tests}
+\end{table}
 \end{document}
