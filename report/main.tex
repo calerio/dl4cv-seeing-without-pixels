@@ -14,7 +14,7 @@
 \title{What a Camera's Path Knows About Activity}
 
 \author{Juan Ignacio Arguello \qquad Valerio Costa \qquad Facundo Lucero\\
-Bocconi University, 20600 Deep Learning for Computer Vision}
+Team Arguello\_Costa\_Lucero, Bocconi University, 20600 Deep Learning for Computer Vision}
 
 \begin{document}
 \raggedbottom
@@ -57,7 +57,7 @@ examples, not averages.}
 
 Not every activity is equally easy to read from a path. Large body movements may set physical activities apart, but
 different steps in cooking or repair can produce similar head movements, and the authors report far lower accuracy on
-these procedural activities (their supplementary 3.3). In our first experiment we change what the model is trained
+these procedural activities (Sec.~3.3 of their supplement). In our first experiment we change what the model is trained
 against: it must tell apart actions from the same recording, where standard training draws its alternatives mainly
 from unrelated recordings.
 
@@ -66,7 +66,7 @@ head. The eyes can move between objects while the head stays almost still, so ga
 misses. We test whether adding it helps on procedural actions.
 
 We also test the model in two other settings. First, we ask whether one encoder can
-handle both first-person trajectories, recorded by a camera worn by the actor, and third-person trajectories,
+handle both first-person (ego) trajectories, recorded by a camera worn by the actor, and third-person (exo) trajectories,
 recorded by someone observing an activity; the authors train a separate model for each. Second, we add
 noise to the camera positions, measure how accuracy drops, and test whether training with noise helps.
 
@@ -177,12 +177,12 @@ clips of ``cuts the onion'' are not pushed apart.
 The hard-negative extension adds a second contrastive term of the same form, restricted to examples from the same
 recording with a different main verb:
 \begin{equation}
-\mathcal{N}_i^{\text{take}} = \{i\}\cup\{\,j : r(j)=r(i),\ v(j)\neq v(i)\,\},
+\mathcal{N}_i^{\text{rec}} = \{i\}\cup\{\,j : r(j)=r(i),\ v(j)\neq v(i)\,\},
 \end{equation}
 where $r(i)$ identifies the recording and $v(i)$ the main verb. Examples without an eligible competitor do not
 contribute to this term. The objective becomes
 \begin{equation}
-\mathcal{L} = \mathcal{L}_{\text{batch}} + \lambda\,\mathcal{L}_{\text{take}}, \qquad \lambda = 1.
+\mathcal{L} = \mathcal{L}_{\text{batch}} + \lambda\,\mathcal{L}_{\text{rec}}, \qquad \lambda = 1.
 \end{equation}
 The new term keeps same-recording negatives from being outnumbered by unrelated clips.
 
@@ -243,7 +243,7 @@ The third-person experiments use DynPose-100K \cite{rockwell2025dynpose}, with c
 estimated from internet videos using ViPE \cite{huang2025vipe}.
 Unlike the Aria trajectories, these inputs lack measured gravity and have approximate scale.
 
-After the original pose-scale filter, 88,151 training pairs remain. Evaluation uses 1,000 five-choice questions.
+After the original pose-scale filter, 88,151 training pairs remain (Table~\ref{tab:data}). Evaluation uses 1,000 five-choice questions.
 
 \subsection{Nymeria}
 Nymeria \cite{ma2024nymeria} is used only for zero-shot evaluation: the models are tested without training on this dataset. Its four
@@ -319,7 +319,7 @@ released checkpoint end to end on our cluster produces the same result, includin
 
 The released DynPose-100K result using ViPE poses (46.3\%) and all four Nymeria results also match. One discrepancy
 remains: DynPose-100K with its original poses scores 39.2\% from the released features, compared with 36.2\% in the
-paper. We repeated the 44.81\% check before each new batch of training, as a guard against silent code changes. This
+paper. We repeated the 44.81\% check before the main rounds of training, as a guard against silent code changes. This
 reproduces evaluation from released weights, not the original training.
 
 \begin{figure}[t]
@@ -431,7 +431,7 @@ GF: real gaze, frozen & 33.54 & 51.84 & 45.06 \\
 GF-shuf: donor, frozen & 33.46 & 51.23 & 44.65 \\
 \bottomrule
 \end{tabular}
-\caption{Motion-to-text accuracy (\%) on Ego-Exo4D with eye gaze.}
+\caption{Motion-to-text accuracy (\%) on the Ego-Exo4D benchmark with eye gaze, single seed.}
 \label{tab:gaze}
 \end{table}
 
@@ -448,7 +448,7 @@ not run. This is a computational-budget decision, not evidence that gaze has no 
 
 We then test the single-seed models on the benchmark (Table~\ref{tab:gaze}). GT scores 0.72 points above the no-gaze baseline
 on procedural questions, but the interval of $-$0.39 to +1.84 includes zero. With a frozen encoder, GF
-scores 0.08 points above its donor control ($-$0.51 to +0.66). All four procedural intervals include zero, and these intervals reflect test-recording uncertainty rather than variability across
+scores 0.08 points above its donor control ($-$0.51 to +0.66). All four procedural intervals (GT and GF, each against no gaze and against donor gaze) include zero, and these intervals reflect test-recording uncertainty rather than variability across
 retraining runs.
 
 We did not verify that gaze and poses are aligned in time, so they may not describe the same moments. The donor
@@ -489,8 +489,8 @@ Both models are evaluated on clean inputs and noise strengths of 0.5, 1, 2, and 
 
 The predefined main comparison averages accuracy equally over the four nonzero noise levels, following
 \cite{hendrycks2019corruptions}. Using the primary noise draw, augmentation improves this average by 0.21 points,
-with an interval of $-$0.08 to +0.51. Two additional noise draws give the same qualitative result. The interval is
-narrow, so a gain above about half a point would probably have shown. The clean-input difference is $-$0.03 points,
+with an interval of $-$0.08 to +0.51. Two additional noise draws give the same qualitative result. The interval
+excludes gains above 0.51 points. The clean-input difference is $-$0.03 points,
 with an interval of $-$0.44 to +0.38, and is also unresolved.
 
 The clearer finding is how sensitive the baseline is. Without noise augmentation, accuracy changes by less than
@@ -515,7 +515,7 @@ neither the grouping nor the verb rule did it on its own. We would not claim mor
 Nymeria did not move, and the design was shaped partly by test scores we had already seen.
 
 The other three experiments gave more limited answers. One joint model matches the first-person specialist within
-our margin; on third-person video it scored 3.20 points lower, and our 1,000-question test is too small to settle
+our margin; on third-person trajectories it scored 3.20 points lower, and our 1,000-question test is too small to settle
 whether that gap is real. Gaze, as we aligned it and with one seed, showed no confirmed gain. And centimetre-level jitter barely moves the accuracy, so
 training against it has little to fix.
 
@@ -523,6 +523,9 @@ Two follow-ups seem most useful: gaze with verified alignment and more seeds, an
 hurts the model where jitter did not, that would support our guess that it reads the shape of the path over seconds
 rather than its frame-to-frame detail. All of this holds for the published benchmark, whose test recordings also
 served, before us, to pick the released checkpoint.
+
+\paragraph{Acknowledgements.} We used Claude Opus 5.5 (Anthropic) as a coding and writing assistant. We checked every
+experiment, number and claim in this report ourselves.
 
 {\small
 \bibliographystyle{ieeenat_fullname}
